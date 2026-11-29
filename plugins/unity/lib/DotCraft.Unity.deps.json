@@ -6,20 +6,29 @@
   "compilationOptions": {},
   "targets": {
     ".NETCoreApp,Version=v10.0": {
-      "DotCraft.Unity/0.7.0": {
+      "DotCraft.Unity/0.8.0": {
         "dependencies": {
-          "DotCraft.Harness": "0.8.6",
-          "DotCraft.Unity.Attach": "0.7.0"
+          "DotCraft.Harness": "0.16.0",
+          "DotCraft.Unity.Attach": "0.8.0"
         },
         "runtime": {
           "DotCraft.Unity.dll": {}
         }
       },
-      "DotCraft.Harness/0.8.6": {
+      "DotCraft.Core/0.16.0": {
         "dependencies": {
-          "Microsoft.CodeAnalysis.CSharp": "5.3.0",
           "SQLitePCLRaw.bundle_e_sqlite3": "3.0.3",
           "System.Management.Automation": "7.6.6"
+        }
+      },
+      "DotCraft.Harness/0.16.0": {
+        "dependencies": {
+          "DotCraft.Runtime": "0.16.0"
+        }
+      },
+      "DotCraft.Runtime/0.16.0": {
+        "dependencies": {
+          "DotCraft.Core": "0.16.0"
         }
       },
       "Microsoft.CodeAnalysis.Common/5.3.0": {
@@ -556,31 +565,45 @@
           "Microsoft.Security.Extensions": "1.4.0"
         }
       },
-      "DotCraft.Unity.Attach/0.7.0": {
+      "DotCraft.Unity.Attach/0.8.0": {
         "dependencies": {
           "Microsoft.CodeAnalysis.CSharp": "5.3.0"
         },
         "runtime": {
           "DotCraft.Unity.Attach.dll": {
-            "assemblyVersion": "0.7.0.0",
-            "fileVersion": "0.7.0.0"
+            "assemblyVersion": "0.8.0.0",
+            "fileVersion": "0.8.0.0"
           }
         }
       }
     }
   },
   "libraries": {
-    "DotCraft.Unity/0.7.0": {
+    "DotCraft.Unity/0.8.0": {
       "type": "project",
       "serviceable": false,
       "sha512": ""
     },
-    "DotCraft.Harness/0.8.6": {
+    "DotCraft.Core/0.16.0": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-RYXFe2MSSqMoKuCXklM3S/qL4gTzXDLC2KBeemMFp0xlEKESoC463V+bRmUpO+eJxpXAXYagVn/XK7PNLJz4hQ==",
-      "path": "dotcraft.harness/0.8.6",
-      "hashPath": "dotcraft.harness.0.8.6.nupkg.sha512"
+      "sha512": "sha512-j4nRqJXKeaYCqEekE63TtyoPlL1NGmAHJXepeHrtH54MCGRdzq0uFE6HOQyn9oNKdXj+lHtKCJFaRqfsvAH4rg==",
+      "path": "dotcraft.core/0.16.0",
+      "hashPath": "dotcraft.core.0.16.0.nupkg.sha512"
+    },
+    "DotCraft.Harness/0.16.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-27YxptAer8nOn95ibrjjkQFIaz8OEZkZdil2vKxmHKfS7zCBSXNmvQlKmK/XBiqMCqmJYPGOW2QUhjWfj9A3pg==",
+      "path": "dotcraft.harness/0.16.0",
+      "hashPath": "dotcraft.harness.0.16.0.nupkg.sha512"
+    },
+    "DotCraft.Runtime/0.16.0": {
+      "type": "package",
+      "serviceable": true,
+      "sha512": "sha512-490JXpQ3AKTMVhJW2ItRBR8lPYz6K+TpghqxNIdEtBivtbAFKdd1YzTlElw9QhB6IGQjXFQE6C+w1OhZnly8ag==",
+      "path": "dotcraft.runtime/0.16.0",
+      "hashPath": "dotcraft.runtime.0.16.0.nupkg.sha512"
     },
     "Microsoft.CodeAnalysis.Common/5.3.0": {
       "type": "package",
@@ -645,7 +668,7 @@
       "path": "system.management.automation/7.6.6",
       "hashPath": "system.management.automation.7.6.6.nupkg.sha512"
     },
-    "DotCraft.Unity.Attach/0.7.0": {
+    "DotCraft.Unity.Attach/0.8.0": {
       "type": "project",
       "serviceable": false,
       "sha512": ""
