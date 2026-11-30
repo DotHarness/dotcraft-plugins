@@ -8,6 +8,13 @@
       "defaultValue": "agy"
     },
     {
+      "key": "useCustomAgent",
+      "type": "bool",
+      "title": "Use Custom Agent",
+      "description": "Use DotCraft's custom agent instead of Antigravity's default agent.",
+      "defaultValue": true
+    },
+    {
       "key": "idleTimeoutSeconds",
       "type": "number",
       "title": "Idle worker timeout (seconds)",
