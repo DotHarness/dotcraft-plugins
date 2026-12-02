@@ -1,16 +1,29 @@
 {
-  "commit": "cf4742ee182f0c433e601fa78cf9075eb42ac944",
+  "files": [
+    {
+      "sha256": "67a44058b958a1548b76e1a96371e8f7707387c6f38e93d72f47b1f3e57df500",
+      "path": "artifact.json"
+    },
+    {
+      "sha256": "e1a955d1df838685d7a9ed1a3ddc82594c1f96b264c12206e7a013152e5ca392",
+      "path": "dotcraft-unity.exe"
+    },
+    {
+      "sha256": "8b303304e69947be5553ff741642e7be673d4b77c7b9c9c9f7d82eec0db80544",
+      "path": "install.ps1"
+    },
+    {
+      "sha256": "5d4ee65f05b43ecad171de59668f1d4ede97f9cabb29494118c1a5920d189c1e",
+      "path": "Unity-0.9.0.zip"
+    }
+  ],
   "schemaVersion": 1,
-  "harnessPackage": {
-    "id": "DotCraft.Harness",
-    "version": "0.16.0",
-    "contentHash": "27YxptAer8nOn95ibrjjkQFIaz8OEZkZdil2vKxmHKfS7zCBSXNmvQlKmK/XBiqMCqmJYPGOW2QUhjWfj9A3pg=="
-  },
-  "sourceDirty": false,
-  "version": "0.8.1",
+  "commit": "6400046a624340f66ec95a9591c6d55c1bf3284f",
+  "platform": "win-x64",
+  "version": "0.9.0",
   "pluginFiles": [
     {
-      "sha256": "1c5ea591354fc6b73369a5aaba87294d28f42ae28f5f6098acc18d209f92e486",
+      "sha256": "97e142e662801aface746344955d646e0f8dba6b5dd090df3a94d90ff2d2eb1b",
       "path": ".craft-plugin/plugin.json"
     },
     {
@@ -22,15 +35,15 @@
       "path": "desktop/dist/index.mjs"
     },
     {
-      "sha256": "fb92832f55b20c59e249167c5397128b339fa0a86e3caebda8102fa963c719c5",
+      "sha256": "b703fae407dec39357b0c7800eddbc3ad104b71bb53f798bdb5ce5a2495e3b8d",
       "path": "lib/DotCraft.Unity.Attach.dll"
     },
     {
-      "sha256": "5d197960a26496ef7fa0f55a97a334400b10f4872c9667360a4ab0fd969f9c05",
+      "sha256": "c369c52caa998a54a4bca8f9b7033dacd47fcfddef921e5710e41b8501759d84",
       "path": "lib/DotCraft.Unity.deps.json"
     },
     {
-      "sha256": "1119b64ddd0b6736ffdf3cdeb7e3090b53039787ea3ae692455b3eef5efcc296",
+      "sha256": "d647319953bb671c38848ad60d01730df0d6b3c67d15f80a7a432d284cd3f149",
       "path": "lib/DotCraft.Unity.dll"
     },
     {
@@ -42,7 +55,7 @@
       "path": "lib/Microsoft.CodeAnalysis.dll"
     },
     {
-      "sha256": "04f09c5a0d07024eacab6504c516775cf713e3a2ab228a1d4b425867e094227d",
+      "sha256": "a63148dca7e938ebd02484acf426ba04e5d00ed361fa1ad467f8034647e0d2e2",
       "path": "skills/unity/SKILL.md"
     },
     {
@@ -54,7 +67,7 @@
       "path": "skills/unity/references/api.md"
     },
     {
-      "sha256": "45f7d923b5fede777d9df1f279f731f385053554b66991e1fece965803459321",
+      "sha256": "7e768771fa001821eedd2e347a39f52b1bd51579c59fe6be7c90680683d01658",
       "path": "skills/unity/references/compilation-and-reload.md"
     },
     {
@@ -86,23 +99,10 @@
       "path": "skills/unity/scripts/editor-window-rect.cs"
     }
   ],
-  "files": [
-    {
-      "sha256": "d335ee27c7fbeda725517f1cf894c50e2aeb7310677b7f48dfc6a38000d7717f",
-      "path": "artifact.json"
-    },
-    {
-      "sha256": "f3879e31aebf1e1d122671b75e615a9d47e0c3d460718e98e1c446b6a7470e9f",
-      "path": "dotcraft-unity.exe"
-    },
-    {
-      "sha256": "464ce6db4291bf3498269be92d97353d1a3b94d2c03e1b2314b1ab878481e01e",
-      "path": "install.ps1"
-    },
-    {
-      "sha256": "d0429db8f5e9e0b52d0a493bf48a52426104d75edcba9687ea7388e13e6cdfef",
-      "path": "Unity-0.8.1.zip"
-    }
-  ],
-  "platform": "win-x64"
+  "harnessPackage": {
+    "id": "DotCraft.Harness",
+    "version": "0.16.0",
+    "contentHash": "27YxptAer8nOn95ibrjjkQFIaz8OEZkZdil2vKxmHKfS7zCBSXNmvQlKmK/XBiqMCqmJYPGOW2QUhjWfj9A3pg=="
+  },
+  "sourceDirty": false
 }
