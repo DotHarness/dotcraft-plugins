@@ -1,10 +1,10 @@
 {
   "repository": "DotHarness/dotcraft-channels",
-  "commit": "1b12f401ab7f029d7a3e6af8d1908d3bafd339fa",
-  "version": "0.1.0",
+  "commit": "b177b32bdc97b0be14577920b0e76761f78bcffe",
+  "version": "0.2.0",
   "pluginFiles": [
     {
-      "sha256": "cf9166c693f6ac728850162dbc0684ec9f4cad9ad046a7f027717c823a0077c6",
+      "sha256": "bd678e623da74f3f50e6271943fe4aa77aeb80129a2a43cf77fb305ed0b93b34",
       "path": ".craft-plugin/plugin.json"
     },
     {
@@ -12,7 +12,7 @@
       "path": "LICENSE"
     },
     {
-      "sha256": "c4f76e3a06dc93a087f4cb9571035ec71ec41c6ab0c2bd50554c67f555f06af8",
+      "sha256": "1b9de941a84ac69f15c0f17e1a8082bd2a7db4edd5af401b3840f7a20cf217ee",
       "path": "THIRD_PARTY_LICENSES.txt"
     },
     {
@@ -20,7 +20,7 @@
       "path": "assets/icon.svg"
     },
     {
-      "sha256": "c6d0ab5d3ea3cb5e22559defc2da0190485f5bfa77bd343652c0e6e4fd9fe23d",
+      "sha256": "cef9a004b83ffc62491ecd4bbbc3f19b46fca5a849ae16b051d67777e1ec9347",
       "path": "channel/dist/cli.bundle.mjs"
     },
     {
