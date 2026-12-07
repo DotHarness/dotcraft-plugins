@@ -18220,7 +18220,7 @@ var require_mod2 = __commonJS({
 // dist/cli.js
 import { resolve as resolve4 } from "node:path";
 
-// ../channel/node_modules/@dotcraft/sdk/dist/models.js
+// ../../node_modules/@dotcraft/sdk/dist/models.js
 var JsonRpcMessage = class _JsonRpcMessage {
   method;
   id;
@@ -18276,7 +18276,7 @@ var ERR_THREAD_NOT_FOUND = -32010;
 var ERR_THREAD_NOT_ACTIVE = -32011;
 var ERR_TURN_IN_PROGRESS = -32012;
 
-// ../channel/node_modules/@dotcraft/sdk/dist/errors.js
+// ../../node_modules/@dotcraft/sdk/dist/errors.js
 var DotCraftError = class extends Error {
   code;
   cause;
@@ -18346,7 +18346,7 @@ function toJsonRpcError(rpcCode, rpcMessage, data) {
   return new JsonRpcError(rpcCode, rpcMessage, data);
 }
 
-// ../channel/node_modules/@dotcraft/sdk/dist/transportCore.js
+// ../../node_modules/@dotcraft/sdk/dist/transportCore.js
 var TransportError = class extends Error {
   constructor(message) {
     super(message);
@@ -18360,7 +18360,7 @@ var TransportClosed = class extends TransportError {
   }
 };
 
-// ../channel/node_modules/@dotcraft/sdk/dist/client.js
+// ../../node_modules/@dotcraft/sdk/dist/client.js
 var DotCraftWireClient = class {
   transport;
   options;
@@ -18438,8 +18438,7 @@ var DotCraftWireClient = class {
       approvalSupport: opts.approvalSupport ?? false,
       requestUserInputSupport: opts.requestUserInputSupport ?? false,
       streamingSupport: opts.streamingSupport ?? true,
-      configChange: opts.configChange ?? false,
-      appBindingVersion: 1
+      configChange: opts.configChange ?? false
     };
     if (opts.extraCapabilities) {
       Object.assign(capabilities, opts.extraCapabilities);
@@ -18772,7 +18771,7 @@ var DotCraftWireClient = class {
   }
 };
 
-// ../channel/node_modules/@dotcraft/sdk/dist/threadEvents.js
+// ../../node_modules/@dotcraft/sdk/dist/threadEvents.js
 var methods = [
   "thread/started",
   "thread/renamed",
@@ -18859,7 +18858,7 @@ function captureThreadEvents(client, threadId) {
   };
 }
 
-// ../channel/node_modules/@dotcraft/sdk/dist/transport.js
+// ../../node_modules/@dotcraft/sdk/dist/transport.js
 import { createInterface } from "node:readline";
 
 // ../../node_modules/ws/wrapper.mjs
@@ -18873,7 +18872,7 @@ var import_websocket = __toESM(require_websocket(), 1);
 var import_websocket_server = __toESM(require_websocket_server(), 1);
 var wrapper_default = import_websocket.default;
 
-// ../channel/node_modules/@dotcraft/sdk/dist/transport.js
+// ../../node_modules/@dotcraft/sdk/dist/transport.js
 var StdioTransport = class {
   closed = false;
   rl;
@@ -19192,24 +19191,24 @@ var ChannelAppServerClient = class extends DotCraftWireClient {
   }
 };
 
-// ../channel/node_modules/@dotcraft/sdk/dist/threadManager.js
+// ../../node_modules/@dotcraft/sdk/dist/threadManager.js
 import { userInfo } from "node:os";
 
-// ../channel/node_modules/@dotcraft/sdk/dist/hubClient.js
+// ../../node_modules/@dotcraft/sdk/dist/hubClient.js
 import { existsSync, mkdirSync as mkdirSync2, readFileSync, writeFileSync } from "node:fs";
 import { join as join2 } from "node:path";
 import { homedir } from "node:os";
 import { isIP } from "node:net";
 
-// ../channel/node_modules/@dotcraft/sdk/dist/hubBootstrap.js
+// ../../node_modules/@dotcraft/sdk/dist/hubBootstrap.js
 import { resolve } from "node:path";
 
-// ../channel/node_modules/@dotcraft/sdk/dist/hubStartupProcess.js
+// ../../node_modules/@dotcraft/sdk/dist/hubStartupProcess.js
 import { spawn } from "node:child_process";
 import { closeSync, fstatSync, mkdirSync, openSync, readSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-// ../channel/node_modules/@dotcraft/sdk/dist/hubBootstrapFlight.js
+// ../../node_modules/@dotcraft/sdk/dist/hubBootstrapFlight.js
 import { resolve as resolve2 } from "node:path";
 
 // ../channel/dist/channelRuntime.js
@@ -20078,16 +20077,41 @@ async function consumeTurnStream(eventStream, turn, handlers) {
         }
         break;
       case "turn/completed":
-        return { status: "completed" };
+        return withUsage({ status: "completed" }, params);
       case "turn/failed": {
         const failed = params.turn ?? {};
-        return { status: "failed", error: String(failed.error ?? params.error ?? "Unknown error") };
+        return withUsage({ status: "failed", error: String(failed.error ?? params.error ?? "Unknown error") }, params);
       }
       case "turn/cancelled":
-        return { status: "cancelled" };
+        return withUsage({ status: "cancelled" }, params);
     }
   }
   return { status: "disconnected" };
+}
+function withUsage(outcome, params) {
+  const usage = readTurnUsage(params.turn);
+  return usage ? { ...outcome, usage } : outcome;
+}
+function readTurnUsage(turn) {
+  const raw = turn?.tokenUsage;
+  if (!raw || typeof raw !== "object")
+    return void 0;
+  const value = raw;
+  const text = (key) => typeof value[key] === "string" && value[key] ? value[key] : void 0;
+  const number = (key) => typeof value[key] === "number" && Number.isFinite(value[key]) ? value[key] : void 0;
+  const usage = {
+    model: text("model"),
+    reasoningEffort: text("reasoningEffort"),
+    inputTokens: number("inputTokens"),
+    cachedInputTokens: number("cachedInputTokens"),
+    cacheHitRate: number("cacheHitRate"),
+    costUsd: number("costUsd")
+  };
+  for (const key of Object.keys(usage)) {
+    if (usage[key] === void 0)
+      delete usage[key];
+  }
+  return Object.keys(usage).length > 0 ? usage : void 0;
 }
 
 // ../channel/dist/adapter.js
@@ -20282,13 +20306,6 @@ var ChannelAdapter = class {
     console.info(`ChannelAdapter '${this.channelName}' stopped`);
   }
   async handleMessage(opts) {
-    const channelContext = opts.channelContext ?? "";
-    const bindCode = this.parseChannelBindCode(opts.text);
-    if (bindCode) {
-      const sender = buildChannelSender(opts, channelContext);
-      if (await this.tryAcceptChannelBinding(opts, sender, channelContext, bindCode))
-        return;
-    }
     if (!opts.skipCommand && await this.commandRouter.isCommand(opts.text)) {
       await this.runCommand(opts);
       return;
@@ -20345,52 +20362,6 @@ var ChannelAdapter = class {
       await release();
     }
   }
-  getChannelBindingAppId() {
-    return `com.dotharness.channel.${this.channelName}`;
-  }
-  parseChannelBindCode(text) {
-    const match = /^\/bind\s+([1-9][0-9]{5})\s*$/i.exec(text.trim());
-    return match?.[1] ?? null;
-  }
-  buildChannelTarget(_opts, _sender, _channelContext) {
-    return null;
-  }
-  async onChannelBindingAccepted(binding, target, _opts) {
-    if (!target.deliveryTarget || !binding.threadId) {
-      throw new Error("Accepted channel binding omitted its delivery target or thread id.");
-    }
-    await this.onDeliver(target.deliveryTarget, `Bound this conversation to thread ${binding.threadId}.`, {
-      appId: binding.appId,
-      bindingId: binding.bindingId,
-      authorityRevision: binding.authorityRevision
-    });
-  }
-  async onChannelBindingFailed(error, target, _opts) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (!target.deliveryTarget)
-      throw new Error("Channel binding target omitted its delivery target.");
-    await this.onDeliver(target.deliveryTarget, `Binding failed: ${message}`, {
-      error: message
-    });
-  }
-  async tryAcceptChannelBinding(opts, sender, channelContext, bindCode) {
-    const target = this.buildChannelTarget(opts, sender, channelContext);
-    if (!target)
-      return false;
-    try {
-      await this.client.request("app/channelBinding/request/get", { code: bindCode });
-      const binding = await this.client.request("app/channelBinding/accept", { code: bindCode, target });
-      if (!binding.threadId)
-        throw new Error("Accepted channel binding omitted its thread id.");
-      const identityKey = this.identityKey(opts.userId, channelContext);
-      this.threadResolver.setCachedThread(identityKey, binding.threadId);
-      this.onThreadContextBound(binding.threadId, channelContext);
-      await this.onChannelBindingAccepted(binding, target, opts);
-    } catch (error) {
-      await this.onChannelBindingFailed(error, target, opts);
-    }
-    return true;
-  }
   enqueueMessage(opts) {
     const channelContext = opts.channelContext ?? "";
     const identityKey = this.identityKey(opts.userId, channelContext);
@@ -20418,18 +20389,13 @@ var ChannelAdapter = class {
     const cachedThreadId = this.threadResolver.getCachedThreadId(identityKey);
     let release = cachedThreadId ? this.retainObservation(cachedThreadId) : void 0;
     try {
-      const { thread, threadId, binding, chat } = await this.resolveConversationThread(opts, sender);
-      if (thread && threadId !== cachedThreadId) {
+      const { thread, threadId, chat } = await this.resolveConversationThread(opts, sender);
+      if (threadId !== cachedThreadId) {
         const previousRelease = release;
         release = this.retainObservation(threadId);
         await previousRelease?.();
       }
       const input = opts.inputParts?.length ? opts.inputParts : [textPart(opts.text)];
-      if (binding) {
-        await this.enqueueChannelBoundInput(binding, input, opts, sender);
-        opts.onAccepted?.();
-        return;
-      }
       await this.submitInput(thread, input, sender, channelContext, async () => {
         const recovered = await this.recoverThreadAfterNotActive(identityKey, opts.userId, channelContext, workspacePath, threadId, chat);
         this.onThreadContextBound(recovered.id, channelContext);
@@ -20460,24 +20426,13 @@ var ChannelAdapter = class {
   async resolveConversationThread(opts, sender) {
     const channelContext = opts.channelContext ?? "";
     const identityKey = this.identityKey(opts.userId, channelContext);
-    const channelTarget = this.buildChannelTarget(opts, sender, channelContext);
-    const binding = channelTarget ? await this.resolveChannelBindingForMessage(channelTarget) : null;
     const chat = this.getChatDescriptor(opts, channelContext);
-    let thread = null;
-    let threadId;
-    if (binding) {
-      if (!binding.threadId)
-        throw new Error("Resolved channel binding omitted its thread id.");
-      threadId = binding.threadId;
-      this.threadMap.set(identityKey, threadId);
-    } else {
-      thread = await this.getOrCreateThread(identityKey, opts.userId, channelContext, opts.workspacePath ?? this.defaultWorkspacePath, chat);
-      threadId = thread.id;
-    }
+    const thread = await this.getOrCreateThread(identityKey, opts.userId, channelContext, opts.workspacePath ?? this.defaultWorkspacePath, chat);
+    const threadId = thread.id;
     if (chat.kind === "direct" || chat.membership === "sender")
       this.threadSenders.set(threadId, String(sender.senderId));
     this.onThreadContextBound(threadId, channelContext);
-    return { thread, threadId, binding, chat };
+    return { thread, threadId, chat };
   }
   async submitInput(thread, input, sender, channelContext, recover) {
     if (thread.runtime?.activeTurnId || thread.runtime?.maintenanceKind) {
@@ -20570,44 +20525,6 @@ var ChannelAdapter = class {
     } catch (deliveryError) {
       console.error(`[${this.channelName}] failed to deliver ${failureCode} notice:`, deliveryError);
     }
-  }
-  async enqueueChannelBoundInput(binding, input, opts, sender) {
-    await this.client.request("app/threadInput/enqueue", {
-      bindingId: binding.bindingId,
-      input,
-      displayText: opts.text,
-      triggerLabel: `${this.channelName} message`,
-      triggerRefId: this.channelBindingTriggerRef(binding),
-      startPolicy: "runWhenIdle",
-      sender
-    });
-  }
-  async resolveChannelBindingForMessage(target) {
-    try {
-      const result = await this.client.request("app/channelBinding/resolve", {
-        channelName: target.channelName,
-        accountId: target.accountId,
-        conversationKind: target.conversationKind,
-        conversationId: target.conversationId
-      });
-      const binding = result.binding ?? null;
-      return binding?.state === "active" ? binding : null;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      console.warn(`[${this.channelName}] channel binding resolve failed; falling back to normal channel routing: ${message}`);
-      return null;
-    }
-  }
-  channelBindingTriggerRef(binding) {
-    const target = binding.channelTarget;
-    if (!target)
-      return void 0;
-    return [
-      target.channelName,
-      target.accountId ?? "",
-      target.conversationKind,
-      target.conversationId
-    ].join(":");
   }
   async getOrCreateThread(identityKey, userId, channelContext, workspacePath, chat) {
     return await this.threadResolver.getOrCreateThread({
@@ -21647,7 +21564,7 @@ var TelegramAdapter = class extends ModuleChannelAdapter {
   pollingPromise = null;
   pollTimeoutSeconds = 30;
   constructor() {
-    super("telegram", "dotcraft-telegram", "0.1.0", [
+    super("telegram", "dotcraft-telegram", "0.2.0", [
       "item/reasoning/delta",
       "subagent/progress",
       "item/usage/delta",
@@ -21666,25 +21583,6 @@ var TelegramAdapter = class extends ModuleChannelAdapter {
       url: config.dotcraft.wsUrl,
       token: config.dotcraft.token ?? ""
     });
-  }
-  buildChannelTarget(opts, sender, channelContext) {
-    const chatId = parseTargetChatId(channelContext);
-    if (chatId === null)
-      return null;
-    const platformUserId = String(sender.senderId ?? opts.userId ?? "");
-    const displayName = typeof sender.senderName === "string" && sender.senderName.trim() ? sender.senderName.trim() : null;
-    const conversationKind = chatId < 0 ? "group" : "user";
-    return {
-      channelName: "telegram",
-      conversationKind,
-      conversationId: String(chatId),
-      deliveryTarget: channelContext || String(chatId),
-      displayName: conversationKind === "group" ? `Telegram chat ${chatId}` : displayName ?? `Telegram user ${chatId}`,
-      boundBy: platformUserId ? {
-        platformUserId,
-        displayName
-      } : null
-    };
   }
   getDisplayName() {
     return "Telegram";
