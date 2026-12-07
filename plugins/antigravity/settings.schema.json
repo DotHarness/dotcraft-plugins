@@ -24,6 +24,13 @@
       "defaultValue": false
     },
     {
+      "key": "showQuota",
+      "type": "bool",
+      "title": "Show subscription quota",
+      "description": "Read quota from the signed-in Antigravity CLI profile. Requires agy 1.5.22 or newer.",
+      "defaultValue": false
+    },
+    {
       "key": "requestTimeoutSeconds",
       "type": "number",
       "title": "Request timeout (seconds)",

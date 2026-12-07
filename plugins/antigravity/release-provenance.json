@@ -1,10 +1,10 @@
 {
   "repository": "DotHarness/dotcraft-antigravity",
-  "commit": "131b50fb6d9feda6281c5c9c8ba540d6658ae7e8",
-  "version": "0.3.3",
+  "commit": "c25db9ae2fd39f04aa18f610d5415a098849eb01",
+  "version": "0.3.4",
   "pluginFiles": [
     {
-      "sha256": "86df8ff6fb0efab9d350e45b64393798e461def06999a41807da90659c28ab8f",
+      "sha256": "0fe00cae4a294fa63d5e0ec4426703a7980e4b829110a923b7262b239a015abb",
       "path": ".craft-plugin/plugin.json"
     },
     {
@@ -16,7 +16,7 @@
       "path": "desktop/dist/index.css"
     },
     {
-      "sha256": "1bd26c8f31b6faf5773e0f2b4dfe7d805f6756b50ef1291235fc2342d7be830b",
+      "sha256": "14bd712d060bfb68f1b05e4b72db9265dce4470ee5ad92d50cfd89ee05ab464c",
       "path": "desktop/dist/index.mjs"
     },
     {
@@ -28,7 +28,7 @@
       "path": "lib/DotHarness.Antigravity.Plugin.deps.json"
     },
     {
-      "sha256": "23429774b13fee9a5d25d70e60d4462741e72f4899e0cdb268744f415366e9cf",
+      "sha256": "50142f88520fecf945d4e32b9d17337f5fc879ebddb83fe37d681d756a6152b8",
       "path": "lib/DotHarness.Antigravity.Plugin.dll"
     },
     {
@@ -36,7 +36,7 @@
       "path": "lib/ModelContextProtocol.AspNetCore.dll"
     },
     {
-      "sha256": "6efdaef9c2b0ce9433e2a555e9b14985b3401916351fd71647199ad5f90fc725",
+      "sha256": "c14a5c53752e31f739426ea882e094ca2bfe2664bfe0057169ddba8364998f5f",
       "path": "settings.schema.json"
     }
   ],
