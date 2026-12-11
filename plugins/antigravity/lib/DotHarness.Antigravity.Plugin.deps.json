@@ -8,31 +8,12 @@
     ".NETCoreApp,Version=v10.0": {
       "DotHarness.Antigravity.Plugin/1.0.0": {
         "dependencies": {
-          "DotCraft.Harness": "0.15.0",
           "DotHarness.Acp": "0.2.0",
           "Microsoft.Data.Sqlite": "10.0.11",
           "ModelContextProtocol.AspNetCore": "2.4.0"
         },
         "runtime": {
           "DotHarness.Antigravity.Plugin.dll": {}
-        }
-      },
-      "DotCraft.Core/0.15.0": {
-        "dependencies": {
-          "Microsoft.Data.Sqlite": "10.0.11",
-          "ModelContextProtocol": "2.4.0",
-          "SQLitePCLRaw.bundle_e_sqlite3": "3.0.3",
-          "System.Management.Automation": "7.6.6"
-        }
-      },
-      "DotCraft.Harness/0.15.0": {
-        "dependencies": {
-          "DotCraft.Runtime": "0.15.0"
-        }
-      },
-      "DotCraft.Runtime/0.15.0": {
-        "dependencies": {
-          "DotCraft.Core": "0.15.0"
         }
       },
       "DotHarness.Acp/0.2.0": {
@@ -63,215 +44,12 @@
           }
         }
       },
-      "Microsoft.Extensions.AI.Abstractions/10.11.0": {
+      "Microsoft.Extensions.AI.Abstractions/11.0.1": {
         "runtime": {
           "lib/net10.0/Microsoft.Extensions.AI.Abstractions.dll": {
-            "assemblyVersion": "10.11.0.0",
-            "fileVersion": "10.1100.26.51307",
+            "assemblyVersion": "11.0.0.0",
+            "fileVersion": "11.0.126.57002",
             "localPath": "Microsoft.Extensions.AI.Abstractions.dll"
-          }
-        }
-      },
-      "Microsoft.Management.Infrastructure/3.0.0": {
-        "dependencies": {
-          "Microsoft.Management.Infrastructure.Runtime.Win": "3.0.0"
-        }
-      },
-      "Microsoft.Management.Infrastructure.Runtime.Win/3.0.0": {
-        "runtimeTargets": {
-          "runtimes/win-arm64/native/microsoft.management.infrastructure.native.unmanaged.dll": {
-            "rid": "win-arm64",
-            "assetType": "native",
-            "fileVersion": "10.0.17763.30000",
-            "localPath": "runtimes/win-arm64/native/microsoft.management.infrastructure.native.unmanaged.dll"
-          },
-          "runtimes/win-x64/native/microsoft.management.infrastructure.native.unmanaged.dll": {
-            "rid": "win-x64",
-            "assetType": "native",
-            "fileVersion": "6.3.9600.18144",
-            "localPath": "runtimes/win-x64/native/microsoft.management.infrastructure.native.unmanaged.dll"
-          },
-          "runtimes/win-x86/native/microsoft.management.infrastructure.native.unmanaged.dll": {
-            "rid": "win-x86",
-            "assetType": "native",
-            "fileVersion": "6.3.9600.18144",
-            "localPath": "runtimes/win-x86/native/microsoft.management.infrastructure.native.unmanaged.dll"
-          }
-        }
-      },
-      "Microsoft.PowerShell.Native/700.0.0": {
-        "runtimeTargets": {
-          "runtimes/linux-arm/native/build.manifest": {
-            "rid": "linux-arm",
-            "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/linux-arm/native/build.manifest"
-          },
-          "runtimes/linux-arm/native/build.manifest.sig": {
-            "rid": "linux-arm",
-            "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/linux-arm/native/build.manifest.sig"
-          },
-          "runtimes/linux-arm/native/libpsl-native.so": {
-            "rid": "linux-arm",
-            "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/linux-arm/native/libpsl-native.so"
-          },
-          "runtimes/linux-arm64/native/build.manifest": {
-            "rid": "linux-arm64",
-            "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/linux-arm64/native/build.manifest"
-          },
-          "runtimes/linux-arm64/native/build.manifest.sig": {
-            "rid": "linux-arm64",
-            "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/linux-arm64/native/build.manifest.sig"
-          },
-          "runtimes/linux-arm64/native/libpsl-native.so": {
-            "rid": "linux-arm64",
-            "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/linux-arm64/native/libpsl-native.so"
-          },
-          "runtimes/linux-musl-x64/native/build.manifest": {
-            "rid": "linux-musl-x64",
-            "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/linux-musl-x64/native/build.manifest"
-          },
-          "runtimes/linux-musl-x64/native/build.manifest.sig": {
-            "rid": "linux-musl-x64",
-            "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/linux-musl-x64/native/build.manifest.sig"
-          },
-          "runtimes/linux-musl-x64/native/libpsl-native.so": {
-            "rid": "linux-musl-x64",
-            "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/linux-musl-x64/native/libpsl-native.so"
-          },
-          "runtimes/linux-x64/native/build.manifest": {
-            "rid": "linux-x64",
-            "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/linux-x64/native/build.manifest"
-          },
-          "runtimes/linux-x64/native/build.manifest.sig": {
-            "rid": "linux-x64",
-            "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/linux-x64/native/build.manifest.sig"
-          },
-          "runtimes/linux-x64/native/libpsl-native.so": {
-            "rid": "linux-x64",
-            "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/linux-x64/native/libpsl-native.so"
-          },
-          "runtimes/osx/native/libpsl-native.dylib": {
-            "rid": "osx",
-            "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/osx/native/libpsl-native.dylib"
-          },
-          "runtimes/win-arm64/native/PowerShell.Core.Instrumentation.dll": {
-            "rid": "win-arm64",
-            "assetType": "native",
-            "fileVersion": "10.0.10011.16384",
-            "localPath": "runtimes/win-arm64/native/PowerShell.Core.Instrumentation.dll"
-          },
-          "runtimes/win-arm64/native/build.manifest": {
-            "rid": "win-arm64",
-            "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/win-arm64/native/build.manifest"
-          },
-          "runtimes/win-arm64/native/build.manifest.sig": {
-            "rid": "win-arm64",
-            "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/win-arm64/native/build.manifest.sig"
-          },
-          "runtimes/win-arm64/native/pwrshplugin.dll": {
-            "rid": "win-arm64",
-            "assetType": "native",
-            "fileVersion": "10.0.10011.16384",
-            "localPath": "runtimes/win-arm64/native/pwrshplugin.dll"
-          },
-          "runtimes/win-x64/native/PowerShell.Core.Instrumentation.dll": {
-            "rid": "win-x64",
-            "assetType": "native",
-            "fileVersion": "10.0.10011.16384",
-            "localPath": "runtimes/win-x64/native/PowerShell.Core.Instrumentation.dll"
-          },
-          "runtimes/win-x64/native/build.manifest": {
-            "rid": "win-x64",
-            "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/win-x64/native/build.manifest"
-          },
-          "runtimes/win-x64/native/build.manifest.sig": {
-            "rid": "win-x64",
-            "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/win-x64/native/build.manifest.sig"
-          },
-          "runtimes/win-x64/native/pwrshplugin.dll": {
-            "rid": "win-x64",
-            "assetType": "native",
-            "fileVersion": "10.0.10011.16384",
-            "localPath": "runtimes/win-x64/native/pwrshplugin.dll"
-          },
-          "runtimes/win-x86/native/PowerShell.Core.Instrumentation.dll": {
-            "rid": "win-x86",
-            "assetType": "native",
-            "fileVersion": "10.0.10011.16384",
-            "localPath": "runtimes/win-x86/native/PowerShell.Core.Instrumentation.dll"
-          },
-          "runtimes/win-x86/native/build.manifest": {
-            "rid": "win-x86",
-            "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/win-x86/native/build.manifest"
-          },
-          "runtimes/win-x86/native/build.manifest.sig": {
-            "rid": "win-x86",
-            "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/win-x86/native/build.manifest.sig"
-          },
-          "runtimes/win-x86/native/pwrshplugin.dll": {
-            "rid": "win-x86",
-            "assetType": "native",
-            "fileVersion": "10.0.10011.16384",
-            "localPath": "runtimes/win-x86/native/pwrshplugin.dll"
-          }
-        }
-      },
-      "Microsoft.Security.Extensions/1.4.0": {
-        "runtimeTargets": {
-          "runtimes/win-arm64/native/getfilesiginforedist.dll": {
-            "rid": "win-arm64",
-            "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/win-arm64/native/getfilesiginforedist.dll"
-          },
-          "runtimes/win-x64/native/getfilesiginforedist.dll": {
-            "rid": "win-x64",
-            "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/win-x64/native/getfilesiginforedist.dll"
-          },
-          "runtimes/win-x86/native/getfilesiginforedist.dll": {
-            "rid": "win-x86",
-            "assetType": "native",
-            "fileVersion": "0.0.0.0",
-            "localPath": "runtimes/win-x86/native/getfilesiginforedist.dll"
           }
         }
       },
@@ -301,7 +79,7 @@
       },
       "ModelContextProtocol.Core/2.4.0": {
         "dependencies": {
-          "Microsoft.Extensions.AI.Abstractions": "10.11.0"
+          "Microsoft.Extensions.AI.Abstractions": "11.0.1"
         },
         "runtime": {
           "lib/net10.0/ModelContextProtocol.Core.dll": {
@@ -539,13 +317,6 @@
             "localPath": "SQLitePCLRaw.provider.e_sqlite3.dll"
           }
         }
-      },
-      "System.Management.Automation/7.6.6": {
-        "dependencies": {
-          "Microsoft.Management.Infrastructure": "3.0.0",
-          "Microsoft.PowerShell.Native": "700.0.0",
-          "Microsoft.Security.Extensions": "1.4.0"
-        }
       }
     }
   },
@@ -554,27 +325,6 @@
       "type": "project",
       "serviceable": false,
       "sha512": ""
-    },
-    "DotCraft.Core/0.15.0": {
-      "type": "package",
-      "serviceable": true,
-      "sha512": "sha512-Fs9jzBEY5S+zKfWoeMQb+cSkLmRUFpAYRek3u/eObTXX0osch7WPSsWsV9SLUTqRB3Tu/+8u9ogAkVXy7mk2Fg==",
-      "path": "dotcraft.core/0.15.0",
-      "hashPath": "dotcraft.core.0.15.0.nupkg.sha512"
-    },
-    "DotCraft.Harness/0.15.0": {
-      "type": "package",
-      "serviceable": true,
-      "sha512": "sha512-vhJKPgMvCY2rmqlUUCWgiXjZ/BTxQIysEZol7iKZoLJNt+PxqaQf8mjtcSOIYj2junJYMg+LVTqvTJqWYJOEeQ==",
-      "path": "dotcraft.harness/0.15.0",
-      "hashPath": "dotcraft.harness.0.15.0.nupkg.sha512"
-    },
-    "DotCraft.Runtime/0.15.0": {
-      "type": "package",
-      "serviceable": true,
-      "sha512": "sha512-tqWQrdQTXWQVFJlN7dyc5HWBqWnxgQKRkxl/N34D41/FBqjHs3KzVVzZeA6dr/SBLtwr9YejNLJM2xq6cFqeLA==",
-      "path": "dotcraft.runtime/0.15.0",
-      "hashPath": "dotcraft.runtime.0.15.0.nupkg.sha512"
     },
     "DotHarness.Acp/0.2.0": {
       "type": "package",
@@ -597,40 +347,12 @@
       "path": "microsoft.data.sqlite.core/10.0.11",
       "hashPath": "microsoft.data.sqlite.core.10.0.11.nupkg.sha512"
     },
-    "Microsoft.Extensions.AI.Abstractions/10.11.0": {
+    "Microsoft.Extensions.AI.Abstractions/11.0.1": {
       "type": "package",
       "serviceable": true,
-      "sha512": "sha512-h4DX/TdJU4fk1GGaf19n6Kujkj6VXbGeL4UEOsQ8+ZJC5fVApPauokCtvBP684BYbczUYZQNfo1mbmyHG4WVSg==",
-      "path": "microsoft.extensions.ai.abstractions/10.11.0",
-      "hashPath": "microsoft.extensions.ai.abstractions.10.11.0.nupkg.sha512"
-    },
-    "Microsoft.Management.Infrastructure/3.0.0": {
-      "type": "package",
-      "serviceable": true,
-      "sha512": "sha512-cGZi0q5IujCTVYKo9h22Pw+UwfZDV82HXO8HTxMG2HqntPlT3Ls8jY6punLp4YzCypJNpfCAu2kae3TIyuAiJw==",
-      "path": "microsoft.management.infrastructure/3.0.0",
-      "hashPath": "microsoft.management.infrastructure.3.0.0.nupkg.sha512"
-    },
-    "Microsoft.Management.Infrastructure.Runtime.Win/3.0.0": {
-      "type": "package",
-      "serviceable": true,
-      "sha512": "sha512-uwMyWN33+iQ8Wm/n1yoPXgFoiYNd0HzJyoqSVhaQZyJfaQrJR3udgcIHjqa1qbc3lS6kvfuUMN4TrF4U4refCQ==",
-      "path": "microsoft.management.infrastructure.runtime.win/3.0.0",
-      "hashPath": "microsoft.management.infrastructure.runtime.win.3.0.0.nupkg.sha512"
-    },
-    "Microsoft.PowerShell.Native/700.0.0": {
-      "type": "package",
-      "serviceable": true,
-      "sha512": "sha512-F1L0wFLzMn01kbt75VQwXjRtpO21yJuPhRvwkrkunPVU8eyLdb1RHVigHIbBSIw7xV5rF6S+1fC0SWWJ1M3J5Q==",
-      "path": "microsoft.powershell.native/700.0.0",
-      "hashPath": "microsoft.powershell.native.700.0.0.nupkg.sha512"
-    },
-    "Microsoft.Security.Extensions/1.4.0": {
-      "type": "package",
-      "serviceable": true,
-      "sha512": "sha512-MnHXttc0jHbRrGdTJ+yJBbGDoa4OXhtnKXHQw70foMyAooFtPScZX/dN+Nib47nuglc9Gt29Gfb5Zl+1lAuTeA==",
-      "path": "microsoft.security.extensions/1.4.0",
-      "hashPath": "microsoft.security.extensions.1.4.0.nupkg.sha512"
+      "sha512": "sha512-pG3n1nHRnVcYuMAiqhDPuKefXTtUGAhAtqhBUKpNsZXYef9Vm51iZhUAVfQ2EzYhechFaA5hCcgQgK18jTzuiw==",
+      "path": "microsoft.extensions.ai.abstractions/11.0.1",
+      "hashPath": "microsoft.extensions.ai.abstractions.11.0.1.nupkg.sha512"
     },
     "ModelContextProtocol/2.4.0": {
       "type": "package",
@@ -687,13 +409,6 @@
       "sha512": "sha512-wd+fGvZTrr3BJNe48opSczmC176Okd61ZgoZNQcdvZwkek6to978ccdpcFmNo5GHxCnk29KwT+f+lAZYgfLVZg==",
       "path": "sqlitepclraw.provider.e_sqlite3/3.0.3",
       "hashPath": "sqlitepclraw.provider.e_sqlite3.3.0.3.nupkg.sha512"
-    },
-    "System.Management.Automation/7.6.6": {
-      "type": "package",
-      "serviceable": true,
-      "sha512": "sha512-K2tjjPyuLm5z92aceHCJDdEYlcYOdny0uAxsePdPeGfjHYjH7vVsNQpuHhzJEe3Jwd/69mz4ek7/qrj3lKpQTA==",
-      "path": "system.management.automation/7.6.6",
-      "hashPath": "system.management.automation.7.6.6.nupkg.sha512"
     }
   }
 }
