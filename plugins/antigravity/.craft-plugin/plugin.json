@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "antigravity",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "displayName": "Antigravity",
   "description": "Use your Google Antigravity account in DotCraft.",
   "capabilities": ["dotnet", "desktop"],
@@ -12,7 +12,7 @@
     "longDescription": "Chat in DotCraft with the Antigravity account signed in on your computer, and keep an eye on your quota limits in the Composer.",
     "developerName": "DotHarness",
     "category": "Engineering",
-    "capabilities": ["Chat", "Reasoning", "Vision", "Tool calling"],
+    "capabilities": ["Chat", "Reasoning", "Vision", "Tool calling", "Image generation"],
     "defaultPrompt": "Help me complete the next task in this project.",
     "composerIcon": "./assets/antigravity.svg",
     "logo": "./assets/antigravity.svg",
@@ -25,8 +25,8 @@
   },
   "dotnet": {
     "displayName": "Antigravity models",
-    "description": "Adds Antigravity as a model provider.",
-    "minHostVersion": "0.15.0",
+    "description": "Adds Antigravity as a model and image generation provider.",
+    "minHostVersion": "0.18.3",
     "entryAssembly": "./lib/DotHarness.Antigravity.Plugin.dll",
     "entryType": "DotCraft.Antigravity.Plugin"
   }
