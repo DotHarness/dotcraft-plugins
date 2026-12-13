@@ -20000,35 +20000,6 @@ var DeliveryDispatcher = class _DeliveryDispatcher {
   }
 };
 
-// ../channel/dist/chatHistory.js
-function historyFailure(errorCode, errorMessage) {
-  return { messages: [], errorCode, errorMessage };
-}
-var HistoryDispatcher = class {
-  client;
-  onReadHistory;
-  constructor(client, onReadHistory) {
-    this.client = client;
-    this.onReadHistory = onReadHistory;
-  }
-  register() {
-    resolveClient(this.client).registerServerRequestHandler("ext/channel/history", async (_id, params) => {
-      const before = typeof params.before === "string" && params.before ? params.before : void 0;
-      const request = {
-        target: String(params.target ?? ""),
-        limit: Math.max(1, Number(params.limit) || 1),
-        ...before ? { before } : {}
-      };
-      try {
-        return await this.onReadHistory(request);
-      } catch (error) {
-        console.error("onReadHistory raised:", error);
-        return historyFailure("HistoryUnavailable", error instanceof Error ? error.message : String(error));
-      }
-    });
-  }
-};
-
 // ../channel/dist/turnStream.js
 function activityKindForItemType(itemType) {
   switch (itemType) {
@@ -20137,7 +20108,6 @@ var ChannelAdapter = class {
   userInputDispatcher;
   deliveryDispatcher;
   channelToolDispatcher;
-  historyDispatcher;
   lifecycle = new ModuleLifecycleState();
   running = false;
   defaultWorkspacePath = "";
@@ -20184,7 +20154,6 @@ var ChannelAdapter = class {
       onToolCall: (params) => this.onToolCall(params),
       onConfigOptionAvailability: (key) => this.onConfigOptionAvailability(key)
     });
-    this.historyDispatcher = new HistoryDispatcher(() => this.client, (request) => this.onReadHistory(request));
   }
   async onUserInputRequest(_request) {
     return { answers: {} };
@@ -20210,10 +20179,6 @@ var ChannelAdapter = class {
       errorCode: "UnsupportedTool",
       errorMessage: "Adapter does not implement channel tool calls."
     };
-  }
-  /** Override when the delivery capabilities declare `history`. */
-  async onReadHistory(_request) {
-    return historyFailure("UnsupportedTarget", "This adapter cannot read chat history.");
   }
   async onConfigOptionAvailability(_key) {
     return null;
@@ -20273,7 +20238,6 @@ var ChannelAdapter = class {
     this.userInputDispatcher.register();
     this.deliveryDispatcher.register();
     this.channelToolDispatcher.register();
-    this.historyDispatcher.register();
     await this.client.initialize({
       clientName: this.clientName,
       clientVersion: this.clientVersion,
@@ -21564,7 +21528,7 @@ var TelegramAdapter = class extends ModuleChannelAdapter {
   pollingPromise = null;
   pollTimeoutSeconds = 30;
   constructor() {
-    super("telegram", "dotcraft-telegram", "0.2.0", [
+    super("telegram", "dotcraft-telegram", "0.3.0", [
       "item/reasoning/delta",
       "subagent/progress",
       "item/usage/delta",

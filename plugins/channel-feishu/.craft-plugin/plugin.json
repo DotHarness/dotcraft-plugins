@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "id": "channel-feishu",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "displayName": "Feishu",
   "description": "Message the bot in Feishu and DotCraft replies in the same chat.",
   "capabilities": ["channel"],
   "channel": {
     "manifest": "./channel/manifest.json",
     "entry": "./channel/dist/cli.bundle.mjs",
-    "minHostVersion": "0.14.0"
+    "minHostVersion": "0.19.1"
   },
   "interface": {
     "displayName": "Feishu",
