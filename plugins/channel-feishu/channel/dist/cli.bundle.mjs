@@ -128770,35 +128770,6 @@ var DeliveryDispatcher = class _DeliveryDispatcher {
   }
 };
 
-// ../channel/dist/chatHistory.js
-function historyFailure(errorCode, errorMessage2) {
-  return { messages: [], errorCode, errorMessage: errorMessage2 };
-}
-var HistoryDispatcher = class {
-  client;
-  onReadHistory;
-  constructor(client, onReadHistory) {
-    this.client = client;
-    this.onReadHistory = onReadHistory;
-  }
-  register() {
-    resolveClient(this.client).registerServerRequestHandler("ext/channel/history", async (_id, params) => {
-      const before = typeof params.before === "string" && params.before ? params.before : void 0;
-      const request = {
-        target: String(params.target ?? ""),
-        limit: Math.max(1, Number(params.limit) || 1),
-        ...before ? { before } : {}
-      };
-      try {
-        return await this.onReadHistory(request);
-      } catch (error) {
-        console.error("onReadHistory raised:", error);
-        return historyFailure("HistoryUnavailable", error instanceof Error ? error.message : String(error));
-      }
-    });
-  }
-};
-
 // ../channel/dist/turnStream.js
 function activityKindForItemType(itemType) {
   switch (itemType) {
@@ -128907,7 +128878,6 @@ var ChannelAdapter = class {
   userInputDispatcher;
   deliveryDispatcher;
   channelToolDispatcher;
-  historyDispatcher;
   lifecycle = new ModuleLifecycleState();
   running = false;
   defaultWorkspacePath = "";
@@ -128954,7 +128924,6 @@ var ChannelAdapter = class {
       onToolCall: (params) => this.onToolCall(params),
       onConfigOptionAvailability: (key) => this.onConfigOptionAvailability(key)
     });
-    this.historyDispatcher = new HistoryDispatcher(() => this.client, (request) => this.onReadHistory(request));
   }
   async onUserInputRequest(_request) {
     return { answers: {} };
@@ -128980,10 +128949,6 @@ var ChannelAdapter = class {
       errorCode: "UnsupportedTool",
       errorMessage: "Adapter does not implement channel tool calls."
     };
-  }
-  /** Override when the delivery capabilities declare `history`. */
-  async onReadHistory(_request) {
-    return historyFailure("UnsupportedTarget", "This adapter cannot read chat history.");
   }
   async onConfigOptionAvailability(_key) {
     return null;
@@ -129043,7 +129008,6 @@ var ChannelAdapter = class {
     this.userInputDispatcher.register();
     this.deliveryDispatcher.register();
     this.channelToolDispatcher.register();
-    this.historyDispatcher.register();
     await this.client.initialize({
       clientName: this.clientName,
       clientVersion: this.clientVersion,
@@ -130899,6 +130863,236 @@ function formatError(error) {
   return error instanceof Error ? error.message : String(error);
 }
 
+// dist/media-delivery.js
+var FILE_MAX_BYTES = 30 * 1024 * 1024;
+var IMAGE_MAX_BYTES = 10 * 1024 * 1024;
+var base64Only = { supportsHostPath: false, supportsUrl: false, supportsBase64: true, supportsCaption: false };
+var FEISHU_MEDIA_CAPABILITIES = {
+  image: {
+    maxBytes: IMAGE_MAX_BYTES,
+    allowedMimeTypes: ["image/jpeg", "image/png", "image/webp", "image/gif", "image/tiff", "image/bmp", "image/x-icon"],
+    ...base64Only
+  },
+  file: { maxBytes: FILE_MAX_BYTES, ...base64Only },
+  audio: {
+    maxBytes: FILE_MAX_BYTES,
+    allowedMimeTypes: ["audio/opus"],
+    allowedExtensions: [".opus"],
+    ...base64Only
+  },
+  video: {
+    maxBytes: FILE_MAX_BYTES,
+    allowedMimeTypes: ["video/mp4"],
+    allowedExtensions: [".mp4"],
+    ...base64Only
+  }
+};
+var FILE_MESSAGE_TYPES = {
+  file: "file",
+  audio: "audio",
+  video: "media"
+};
+var DEFAULT_FILE_NAMES = {
+  image: "image.png",
+  file: "attachment",
+  audio: "audio.opus",
+  video: "video.mp4"
+};
+function isMediaKind(kind) {
+  return Object.hasOwn(FEISHU_MEDIA_CAPABILITIES, kind);
+}
+var FeishuMediaDelivery = class {
+  router;
+  constructor(router) {
+    this.router = router;
+  }
+  async send(target, message) {
+    const kind = String(message.kind ?? "");
+    if (!isMediaKind(kind)) {
+      return {
+        delivered: false,
+        errorCode: "UnsupportedDeliveryKind",
+        errorMessage: `Feishu cannot deliver '${kind}' messages.`
+      };
+    }
+    const fileName = String(message.fileName ?? DEFAULT_FILE_NAMES[kind]);
+    try {
+      const sent = await this.deliver(target, kind, {
+        source: message.source ?? {},
+        fileName,
+        mediaType: String(message.mediaType ?? "").trim() || void 0
+      });
+      return {
+        delivered: true,
+        remoteMessageId: sent.messageId,
+        remoteMediaId: sent.mediaKey
+      };
+    } catch (error) {
+      logError(`outbound.send.${kind}.failed`, {
+        target: shortId(target),
+        fileName,
+        message: errorMessage(error)
+      });
+      return {
+        delivered: false,
+        errorCode: "AdapterDeliveryFailed",
+        errorMessage: errorMessage(error)
+      };
+    }
+  }
+  async deliver(target, kind, payload) {
+    const prepared = await prepareMediaBytes(payload.source, {
+      fileName: payload.fileName,
+      mediaType: payload.mediaType,
+      maxBytes: FEISHU_MEDIA_CAPABILITIES[kind].maxBytes
+    });
+    logInfo(`outbound.send.${kind}`, {
+      target: shortId(target),
+      fileName: prepared.fileName,
+      bytes: prepared.bytes.length
+    });
+    if (kind === "image") {
+      const result2 = await this.router.sendImage(target, { data: prepared.bytes });
+      return { messageId: result2.messageId, mediaKey: result2.imageKey };
+    }
+    const result = await this.router.sendFile(target, {
+      fileName: prepared.fileName,
+      data: prepared.bytes,
+      mediaType: prepared.mediaType
+    }, FILE_MESSAGE_TYPES[kind]);
+    return { messageId: result.messageId, mediaKey: result.fileKey };
+  }
+};
+
+// dist/channel-send.js
+var FEISHU_DELIVERY_CAPABILITIES = {
+  text: { format: "markdown" },
+  targets: { group: true, direct: "any" },
+  media: FEISHU_MEDIA_CAPABILITIES
+};
+var FeishuChannelSender = class {
+  options;
+  constructor(options) {
+    this.options = options;
+  }
+  async send(target, message, metadata = {}) {
+    if (!parseConversationTarget(target)) {
+      return {
+        delivered: false,
+        errorCode: "UnsupportedTarget",
+        errorMessage: `'${target}' is not a Feishu target. Use group:<chat_id>, group:<chat_id>/thread:<message_id> or dm:<open_id>.`
+      };
+    }
+    if (String(message.kind ?? "") !== "text") {
+      return await this.options.media.send(target, message);
+    }
+    return await this.sendText(target, String(message.text ?? ""), metadata);
+  }
+  async sendText(target, text, metadata = {}) {
+    logInfo("outbound.deliver.start", {
+      target: shortId(target),
+      contentChars: text.length
+    });
+    try {
+      const sent = await sendReplyCards(this.options.router, target, text, this.options.cardTitle());
+      if (sent.length === 0) {
+        return { delivered: false, errorCode: "AdapterProtocolViolation", errorMessage: "Text message is empty." };
+      }
+      logInfo("outbound.deliver.success", {
+        target: shortId(target)
+      });
+      this.options.onReplyDelivered?.(target, sent[sent.length - 1], metadata);
+      return { delivered: true, remoteMessageId: sent[0].messageId };
+    } catch (error) {
+      logError("outbound.deliver.failed", {
+        target: shortId(target),
+        message: errorMessage(error)
+      });
+      return { delivered: false, errorCode: "AdapterDeliveryFailed", errorMessage: errorMessage(error) };
+    }
+  }
+};
+
+// dist/chat-info-cache.js
+var DEFAULT_TTL_MS = 10 * 60 * 1e3;
+function isThreadCapableChat(info) {
+  return info.chatMode === "topic" || info.groupMessageType === "thread";
+}
+var FeishuChatInfoCache = class {
+  client;
+  entries = /* @__PURE__ */ new Map();
+  ttlMs;
+  now;
+  constructor(client, options = {}) {
+    this.client = client;
+    this.ttlMs = options.ttlMs ?? DEFAULT_TTL_MS;
+    this.now = options.now ?? (() => Date.now());
+  }
+  async isThreadCapable(chatId) {
+    const cached = this.entries.get(chatId);
+    if (cached && cached.expiresAt > this.now())
+      return cached.threadCapable;
+    try {
+      const threadCapable = isThreadCapableChat(await this.client.getChatInfo(chatId));
+      this.entries.set(chatId, { threadCapable, expiresAt: this.now() + this.ttlMs });
+      return threadCapable;
+    } catch (error) {
+      logWarn("chat_info.lookup_failed", {
+        chatId: shortId(chatId),
+        message: errorMessage(error)
+      });
+      return false;
+    }
+  }
+};
+
+// dist/card-action-dedup.js
+function parseApprovalActionFromCardEvent(value) {
+  if (value == null)
+    return null;
+  if (typeof value === "object") {
+    const o = value;
+    if (o.kind !== "approval")
+      return null;
+    return {
+      requestId: String(o.requestId ?? ""),
+      decision: String(o.decision ?? "")
+    };
+  }
+  try {
+    const o = JSON.parse(value);
+    if (o.kind !== "approval")
+      return null;
+    return {
+      requestId: String(o.requestId ?? ""),
+      decision: String(o.decision ?? "")
+    };
+  } catch {
+    return null;
+  }
+}
+function buildCardActionDedupKey(event) {
+  const eventId = (event.event_id ?? "").trim();
+  if (eventId.length > 0) {
+    return { key: `action:event:${eventId}`, weak: false };
+  }
+  const openMessageId = String(event.context?.open_message_id ?? "").trim();
+  const approval = parseApprovalActionFromCardEvent(event.action?.value);
+  const requestId = approval?.requestId?.trim() ?? "";
+  const decision = approval?.decision?.trim() ?? "";
+  const operatorId = String(event.operator?.open_id ?? event.operator?.user_id ?? event.operator?.union_id ?? "").trim() || "unknown_operator";
+  const token = String(event.token ?? "").trim();
+  const actionTag = String(event.action?.tag ?? "").trim();
+  if (openMessageId && requestId && decision) {
+    return {
+      key: `action:approval:${openMessageId}:${requestId}:${decision}:${operatorId}`,
+      weak: false
+    };
+  }
+  const key = `action:weak:${token}:${openMessageId}:${requestId}:${decision}:${operatorId}:${actionTag}`;
+  return { key, weak: true };
+}
+
 // dist/mention.js
 function isBotMentioned(event, botOpenId, botName) {
   return (event.message.mentions ?? []).some((mention) => {
@@ -130944,7 +131138,7 @@ async function parseInboundMessage(client, event, botOpenId, craftPath, options 
     userName: senderId,
     threadUserId: conversation.threadUserId,
     channelContext: conversation.channelContext,
-    ...conversation.threadKey ? { threadKey: conversation.threadKey } : {},
+    ...conversation.threadKey ? { threadKey: conversation.threadKey, threadId: event.message.thread_id } : {},
     chatId: event.message.chat_id,
     chatType: event.message.chat_type,
     messageId: event.message.message_id,
@@ -131185,335 +131379,6 @@ function safeParseJson(input) {
   } catch {
     return {};
   }
-}
-
-// dist/feishu-history.js
-var FEISHU_HISTORY_MAX_MESSAGES = 50;
-var FeishuHistory = class {
-  settings;
-  unaddressed;
-  directChats = /* @__PURE__ */ new Map();
-  topicThreads = /* @__PURE__ */ new Map();
-  constructor(settings, groupContextMessages) {
-    this.settings = settings;
-    this.unaddressed = new UnaddressedMessageBuffer(groupContextMessages);
-  }
-  /** Call only for direct messages, so a group never answers a direct chat's history read. */
-  rememberDirectChat(openId, chatId) {
-    if (openId && chatId)
-      this.directChats.set(openId, chatId);
-  }
-  rememberUnaddressed(channelContext, message) {
-    this.unaddressed.remember(channelContext, message);
-  }
-  snapshot(channelContext) {
-    return this.unaddressed.snapshot(channelContext);
-  }
-  reset(channelContext) {
-    this.unaddressed.reset(channelContext);
-  }
-  async quotedPart(parentId) {
-    if (!parentId)
-      return void 0;
-    try {
-      const item = await this.settings.client().getMessage(parentId);
-      const text = item ? renderHistoryItem(item, this.settings.botOpenId()) : "";
-      return item && text ? quotedMessagePart(senderLabel(item), text) : void 0;
-    } catch (error) {
-      logWarn("history.quoted_lookup_failed", { messageId: shortId(parentId), message: errorMessage(error) });
-      return void 0;
-    }
-  }
-  async read(request) {
-    const target = parseConversationTarget(request.target);
-    if (!target)
-      return historyFailure("UnsupportedTarget", `'${request.target}' is not a Feishu chat.`);
-    try {
-      const container = await this.resolveContainer(target);
-      if (!container) {
-        return historyFailure("UnsupportedTarget", "This chat has no readable history yet.");
-      }
-      const page = await this.settings.client().listChatMessages(container.id, {
-        containerType: container.type,
-        sortType: "ByCreateTimeDesc",
-        pageSize: Math.min(request.limit, FEISHU_HISTORY_MAX_MESSAGES),
-        ...request.before ? { pageToken: request.before } : {}
-      });
-      const messages = page.items.map((item) => this.toHistoryMessage(item)).filter((message) => message !== void 0).reverse();
-      return {
-        messages,
-        ...page.hasMore && page.nextPageToken ? { before: page.nextPageToken } : {}
-      };
-    } catch (error) {
-      return historyFailure("HistoryUnavailable", errorMessage(error));
-    }
-  }
-  async resolveContainer(target) {
-    if (target.kind === "dm") {
-      const chatId = this.directChats.get(target.id);
-      return chatId ? { type: "chat", id: chatId } : void 0;
-    }
-    if (!target.threadKey)
-      return { type: "chat", id: target.id };
-    let threadId = this.topicThreads.get(target.threadKey);
-    if (!threadId) {
-      threadId = (await this.settings.client().getMessage(target.threadKey))?.threadId;
-      if (threadId)
-        this.topicThreads.set(target.threadKey, threadId);
-    }
-    return threadId ? { type: "thread", id: threadId } : void 0;
-  }
-  toHistoryMessage(item) {
-    const text = renderHistoryItem(item, this.settings.botOpenId());
-    if (!text)
-      return void 0;
-    const senderId = item.sender.openId ?? item.sender.appId ?? item.sender.userId;
-    const appId = this.settings.botAppId();
-    return {
-      messageId: item.messageId,
-      text,
-      ...senderId ? { senderId } : {},
-      ...item.createTime ? { sentAt: new Date(Number(item.createTime)).toISOString() } : {},
-      ...appId && item.sender.appId === appId ? { fromBot: true } : {}
-    };
-  }
-};
-function senderLabel(item) {
-  return item.sender.openId ?? item.sender.appId ?? item.sender.userId ?? "";
-}
-function renderHistoryItem(item, botOpenId) {
-  return renderMessageContent(item.messageType, item.rawContent, item.mentions, botOpenId).replace(/\s+$/u, "");
-}
-
-// dist/media-delivery.js
-var FILE_MAX_BYTES = 30 * 1024 * 1024;
-var IMAGE_MAX_BYTES = 10 * 1024 * 1024;
-var base64Only = { supportsHostPath: false, supportsUrl: false, supportsBase64: true, supportsCaption: false };
-var FEISHU_MEDIA_CAPABILITIES = {
-  image: {
-    maxBytes: IMAGE_MAX_BYTES,
-    allowedMimeTypes: ["image/jpeg", "image/png", "image/webp", "image/gif", "image/tiff", "image/bmp", "image/x-icon"],
-    ...base64Only
-  },
-  file: { maxBytes: FILE_MAX_BYTES, ...base64Only },
-  audio: {
-    maxBytes: FILE_MAX_BYTES,
-    allowedMimeTypes: ["audio/opus"],
-    allowedExtensions: [".opus"],
-    ...base64Only
-  },
-  video: {
-    maxBytes: FILE_MAX_BYTES,
-    allowedMimeTypes: ["video/mp4"],
-    allowedExtensions: [".mp4"],
-    ...base64Only
-  }
-};
-var FILE_MESSAGE_TYPES = {
-  file: "file",
-  audio: "audio",
-  video: "media"
-};
-var DEFAULT_FILE_NAMES = {
-  image: "image.png",
-  file: "attachment",
-  audio: "audio.opus",
-  video: "video.mp4"
-};
-function isMediaKind(kind) {
-  return Object.hasOwn(FEISHU_MEDIA_CAPABILITIES, kind);
-}
-var FeishuMediaDelivery = class {
-  router;
-  constructor(router) {
-    this.router = router;
-  }
-  async send(target, message) {
-    const kind = String(message.kind ?? "");
-    if (!isMediaKind(kind)) {
-      return {
-        delivered: false,
-        errorCode: "UnsupportedDeliveryKind",
-        errorMessage: `Feishu cannot deliver '${kind}' messages.`
-      };
-    }
-    const fileName = String(message.fileName ?? DEFAULT_FILE_NAMES[kind]);
-    try {
-      const sent = await this.deliver(target, kind, {
-        source: message.source ?? {},
-        fileName,
-        mediaType: String(message.mediaType ?? "").trim() || void 0
-      });
-      return {
-        delivered: true,
-        remoteMessageId: sent.messageId,
-        remoteMediaId: sent.mediaKey
-      };
-    } catch (error) {
-      logError(`outbound.send.${kind}.failed`, {
-        target: shortId(target),
-        fileName,
-        message: errorMessage(error)
-      });
-      return {
-        delivered: false,
-        errorCode: "AdapterDeliveryFailed",
-        errorMessage: errorMessage(error)
-      };
-    }
-  }
-  async deliver(target, kind, payload) {
-    const prepared = await prepareMediaBytes(payload.source, {
-      fileName: payload.fileName,
-      mediaType: payload.mediaType,
-      maxBytes: FEISHU_MEDIA_CAPABILITIES[kind].maxBytes
-    });
-    logInfo(`outbound.send.${kind}`, {
-      target: shortId(target),
-      fileName: prepared.fileName,
-      bytes: prepared.bytes.length
-    });
-    if (kind === "image") {
-      const result2 = await this.router.sendImage(target, { data: prepared.bytes });
-      return { messageId: result2.messageId, mediaKey: result2.imageKey };
-    }
-    const result = await this.router.sendFile(target, {
-      fileName: prepared.fileName,
-      data: prepared.bytes,
-      mediaType: prepared.mediaType
-    }, FILE_MESSAGE_TYPES[kind]);
-    return { messageId: result.messageId, mediaKey: result.fileKey };
-  }
-};
-
-// dist/channel-send.js
-var FEISHU_DELIVERY_CAPABILITIES = {
-  text: { format: "markdown" },
-  targets: { group: true, direct: "any" },
-  media: FEISHU_MEDIA_CAPABILITIES,
-  history: { maxMessages: FEISHU_HISTORY_MAX_MESSAGES }
-};
-var FeishuChannelSender = class {
-  options;
-  constructor(options) {
-    this.options = options;
-  }
-  async send(target, message, metadata = {}) {
-    if (!parseConversationTarget(target)) {
-      return {
-        delivered: false,
-        errorCode: "UnsupportedTarget",
-        errorMessage: `'${target}' is not a Feishu target. Use group:<chat_id>, group:<chat_id>/thread:<message_id> or dm:<open_id>.`
-      };
-    }
-    if (String(message.kind ?? "") !== "text") {
-      return await this.options.media.send(target, message);
-    }
-    return await this.sendText(target, String(message.text ?? ""), metadata);
-  }
-  async sendText(target, text, metadata = {}) {
-    logInfo("outbound.deliver.start", {
-      target: shortId(target),
-      contentChars: text.length
-    });
-    try {
-      const sent = await sendReplyCards(this.options.router, target, text, this.options.cardTitle());
-      if (sent.length === 0) {
-        return { delivered: false, errorCode: "AdapterProtocolViolation", errorMessage: "Text message is empty." };
-      }
-      logInfo("outbound.deliver.success", {
-        target: shortId(target)
-      });
-      this.options.onReplyDelivered?.(target, sent[sent.length - 1], metadata);
-      return { delivered: true, remoteMessageId: sent[0].messageId };
-    } catch (error) {
-      logError("outbound.deliver.failed", {
-        target: shortId(target),
-        message: errorMessage(error)
-      });
-      return { delivered: false, errorCode: "AdapterDeliveryFailed", errorMessage: errorMessage(error) };
-    }
-  }
-};
-
-// dist/chat-info-cache.js
-var DEFAULT_TTL_MS = 10 * 60 * 1e3;
-function isThreadCapableChat(info) {
-  return info.chatMode === "topic" || info.groupMessageType === "thread";
-}
-var FeishuChatInfoCache = class {
-  client;
-  entries = /* @__PURE__ */ new Map();
-  ttlMs;
-  now;
-  constructor(client, options = {}) {
-    this.client = client;
-    this.ttlMs = options.ttlMs ?? DEFAULT_TTL_MS;
-    this.now = options.now ?? (() => Date.now());
-  }
-  async isThreadCapable(chatId) {
-    const cached = this.entries.get(chatId);
-    if (cached && cached.expiresAt > this.now())
-      return cached.threadCapable;
-    try {
-      const threadCapable = isThreadCapableChat(await this.client.getChatInfo(chatId));
-      this.entries.set(chatId, { threadCapable, expiresAt: this.now() + this.ttlMs });
-      return threadCapable;
-    } catch (error) {
-      logWarn("chat_info.lookup_failed", {
-        chatId: shortId(chatId),
-        message: errorMessage(error)
-      });
-      return false;
-    }
-  }
-};
-
-// dist/card-action-dedup.js
-function parseApprovalActionFromCardEvent(value) {
-  if (value == null)
-    return null;
-  if (typeof value === "object") {
-    const o = value;
-    if (o.kind !== "approval")
-      return null;
-    return {
-      requestId: String(o.requestId ?? ""),
-      decision: String(o.decision ?? "")
-    };
-  }
-  try {
-    const o = JSON.parse(value);
-    if (o.kind !== "approval")
-      return null;
-    return {
-      requestId: String(o.requestId ?? ""),
-      decision: String(o.decision ?? "")
-    };
-  } catch {
-    return null;
-  }
-}
-function buildCardActionDedupKey(event) {
-  const eventId = (event.event_id ?? "").trim();
-  if (eventId.length > 0) {
-    return { key: `action:event:${eventId}`, weak: false };
-  }
-  const openMessageId = String(event.context?.open_message_id ?? "").trim();
-  const approval = parseApprovalActionFromCardEvent(event.action?.value);
-  const requestId = approval?.requestId?.trim() ?? "";
-  const decision = approval?.decision?.trim() ?? "";
-  const operatorId = String(event.operator?.open_id ?? event.operator?.user_id ?? event.operator?.union_id ?? "").trim() || "unknown_operator";
-  const token = String(event.token ?? "").trim();
-  const actionTag = String(event.action?.tag ?? "").trim();
-  if (openMessageId && requestId && decision) {
-    return {
-      key: `action:approval:${openMessageId}:${requestId}:${decision}:${operatorId}`,
-      weak: false
-    };
-  }
-  const key = `action:weak:${token}:${openMessageId}:${requestId}:${decision}:${operatorId}:${actionTag}`;
-  return { key, weak: true };
 }
 
 // dist/event-handler.js
@@ -132742,6 +132607,143 @@ function defaultSleep(ms, signal) {
   });
 }
 
+// dist/feishu-history.js
+var DEFAULT_MESSAGES = 20;
+var MAX_MESSAGES = 50;
+var FEISHU_READ_HISTORY_TOOL = {
+  name: "FeishuReadHistory",
+  description: "Read earlier Feishu messages in the current chat or topic, oldest first. Pass the returned before cursor for older messages.",
+  requiresChatContext: true,
+  inputSchema: {
+    type: "object",
+    properties: {
+      limit: { type: "integer", minimum: 1, maximum: MAX_MESSAGES, default: DEFAULT_MESSAGES },
+      before: { type: "string", minLength: 1, description: "Cursor from the previous page." }
+    },
+    additionalProperties: false
+  }
+};
+var FeishuHistory = class {
+  settings;
+  unaddressed;
+  directChats = /* @__PURE__ */ new Map();
+  topicThreads = /* @__PURE__ */ new Map();
+  constructor(settings, groupContextMessages) {
+    this.settings = settings;
+    this.unaddressed = new UnaddressedMessageBuffer(groupContextMessages);
+  }
+  /** Call only for direct messages, so a group never answers a direct chat's history read. */
+  rememberDirectChat(openId, chatId) {
+    if (openId && chatId)
+      this.directChats.set(openId, chatId);
+  }
+  rememberUnaddressed(channelContext, message) {
+    this.unaddressed.remember(channelContext, message);
+  }
+  snapshot(channelContext) {
+    return this.unaddressed.snapshot(channelContext);
+  }
+  reset(channelContext) {
+    this.unaddressed.reset(channelContext);
+  }
+  async quotedPart(parentId) {
+    if (!parentId)
+      return void 0;
+    try {
+      const item = await this.settings.client().getMessage(parentId);
+      const text = item ? renderHistoryItem(item, this.settings.botOpenId()) : "";
+      return item && text ? quotedMessagePart(senderLabel(item), text) : void 0;
+    } catch (error) {
+      logWarn("history.quoted_lookup_failed", { messageId: shortId(parentId), message: errorMessage(error) });
+      return void 0;
+    }
+  }
+  async read(channelContext, args) {
+    if (typeof channelContext !== "string" || !channelContext.trim()) {
+      return { success: false, errorCode: "MissingChatContext", errorMessage: "Feishu history requires a current chat." };
+    }
+    if (Object.keys(args).some((key) => key !== "limit" && key !== "before")) {
+      return { success: false, errorCode: "InvalidArguments", errorMessage: "Only limit and before are allowed. The current chat is selected automatically." };
+    }
+    const { limit = DEFAULT_MESSAGES, before } = args;
+    if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1) {
+      return { success: false, errorCode: "InvalidArguments", errorMessage: "limit must be a positive integer." };
+    }
+    if (before !== void 0 && (typeof before !== "string" || !before.trim())) {
+      return { success: false, errorCode: "InvalidArguments", errorMessage: "before must be a non-empty cursor." };
+    }
+    const target = parseConversationTarget(channelContext);
+    if (!target) {
+      return { success: false, errorCode: "UnsupportedTarget", errorMessage: "The current target is not a Feishu chat." };
+    }
+    try {
+      const container = await this.resolveContainer(target);
+      if (!container) {
+        return { success: false, errorCode: "UnsupportedTarget", errorMessage: "This chat has no readable history yet." };
+      }
+      const page = await this.settings.client().listChatMessages(container.id, {
+        containerType: container.type,
+        sortType: "ByCreateTimeDesc",
+        pageSize: Math.min(limit, MAX_MESSAGES),
+        ...before ? { pageToken: before } : {}
+      });
+      const messages = page.items.map((item) => this.toHistoryMessage(item)).filter((message) => message !== void 0).reverse();
+      const cursor = page.hasMore ? page.nextPageToken : void 0;
+      const lines = messages.map(({ sentAt, senderId, fromBot, text }) => `${sentAt ? `[${sentAt}] ` : ""}${senderId ?? "Unknown sender"}${fromBot ? " (bot)" : ""}: ${text}`);
+      if (!lines.length)
+        lines.push("No messages on this page.");
+      if (cursor)
+        lines.push(`Older messages: before=${JSON.stringify(cursor)}`);
+      return {
+        success: true,
+        contentItems: [{ type: "text", text: lines.join("\n") }],
+        structuredResult: { messages, before: cursor }
+      };
+    } catch (error) {
+      return { success: false, errorCode: "HistoryUnavailable", errorMessage: errorMessage(error) };
+    }
+  }
+  async resolveContainer(target) {
+    if (target.kind === "dm") {
+      const chatId = this.directChats.get(target.id);
+      return chatId ? { type: "chat", id: chatId } : void 0;
+    }
+    if (!target.threadKey)
+      return { type: "chat", id: target.id };
+    const topic = formatConversationTarget(target);
+    let threadId = this.topicThreads.get(topic);
+    if (!threadId) {
+      const root = await this.settings.client().getMessage(target.threadKey);
+      if (root?.chatId !== target.id)
+        return void 0;
+      threadId = root.threadId;
+      if (threadId)
+        this.topicThreads.set(topic, threadId);
+    }
+    return threadId ? { type: "thread", id: threadId } : void 0;
+  }
+  toHistoryMessage(item) {
+    const text = renderHistoryItem(item, this.settings.botOpenId());
+    if (!text)
+      return void 0;
+    const senderId = senderLabel(item);
+    const appId = this.settings.botAppId();
+    return {
+      messageId: item.messageId,
+      text,
+      ...senderId ? { senderId } : {},
+      ...item.createTime ? { sentAt: new Date(Number(item.createTime)).toISOString() } : {},
+      ...appId && item.sender.appId === appId ? { fromBot: true } : {}
+    };
+  }
+};
+function senderLabel(item) {
+  return item.sender.openId ?? item.sender.appId ?? item.sender.userId ?? "";
+}
+function renderHistoryItem(item, botOpenId) {
+  return renderMessageContent(item.messageType, item.rawContent, item.mentions, botOpenId).replace(/\s+$/u, "");
+}
+
 // dist/outbound-router.js
 var FeishuOutboundRouter = class {
   anchors = /* @__PURE__ */ new Map();
@@ -133452,15 +133454,21 @@ function logFeishuCliFailure(error) {
 var FEISHU_CLI_RUNTIME_CONTEXT = {
   "feishu.cli": {
     kind: "application",
-    value: "FeishuCli uses the pinned official CLI with adapter-managed credentials. Read a known Skill directly; use skills list only when the relevant Skill is unknown. When a Skill links a reference, read it first with args=['read','<skill-name>','<relative-path>']; do not guess parameters. Identity comes from the identity input: leave it unset for the Bot, and pass identity='user' only for a personal resource the Bot cannot reach, such as a calendar, drive, or mailbox the operator owns. User identity is read-only. When a Bot call is denied for permissions, retry the same command once with identity='user' before giving up. If that reports no authorized account, call FeishuAuthorizeUser; if it reports that user identity is not enabled, say an administrator must configure its scopes in the channel settings. Never try auth, config, or profiles. GroupChatId names a live Feishu chat, a topic when it carries /thread:<id>; messages posted there before this turn are not in your context, so read them with FeishuCli before answering. Call FeishuCli directly instead of locating lark-cli through Shell. Do not pass --yes. Document, wiki, file, media, and page tokens are valid resource identifiers."
+    value: "FeishuCli uses the pinned official CLI with adapter-managed credentials. Read a known Skill directly; use skills list only when the relevant Skill is unknown. When a Skill links a reference, read it first with args=['read','<skill-name>','<relative-path>']; do not guess parameters. Identity comes from the identity input: leave it unset for the Bot, and pass identity='user' only for a personal resource the Bot cannot reach, such as a calendar, drive, or mailbox the operator owns. User identity is read-only. When a Bot call is denied for permissions, retry the same command once with identity='user' before giving up. If that reports no authorized account, call FeishuAuthorizeUser; if it reports that user identity is not enabled, say an administrator must configure its scopes in the channel settings. Never try auth, config, or profiles. For earlier messages, use FeishuCli command='im' with +chat-messages-list and the current chat_id, including in direct chats. For a topic use +threads-messages-list instead. If thread_id is missing, look up the /thread: root message with +messages-mget. Call FeishuCli directly instead of locating lark-cli through Shell. Do not pass --yes. Document, wiki, file, media, and page tokens are valid resource identifiers."
   }
 };
 function getFeishuCliRuntimeAdditionalContext(enabled) {
   return enabled ? FEISHU_CLI_RUNTIME_CONTEXT : void 0;
 }
-function getFeishuCliToolDescriptors(enabled) {
-  if (!enabled)
-    return [];
+function feishuCliChatPart(message) {
+  const ids = [`chat_id=${message.chatId}`];
+  if (message.threadKey)
+    ids.push(`root_message_id=${message.threadKey}`);
+  if (message.threadId)
+    ids.push(`thread_id=${message.threadId}`);
+  return textPart(`[Feishu chat: ${ids.join(", ")}]`);
+}
+function getFeishuCliToolDescriptors() {
   return [{
     name: "FeishuCli",
     description: "Run one command from the pinned official Feishu CLI. Pass the subcommand in command and each following argv token in args.",
@@ -133623,13 +133631,16 @@ var FeishuAdapter = class extends ModuleChannelAdapter {
   userInputWaiters = /* @__PURE__ */ new Map();
   userInputRequestByChannelTarget = /* @__PURE__ */ new Map();
   constructor() {
-    super("feishu", "dotcraft-feishu", "0.2.0", ["item/reasoning/delta", "subagent/progress", "item/usage/delta", "plan/updated"]);
+    super("feishu", "dotcraft-feishu", "0.3.0", ["item/reasoning/delta", "subagent/progress", "item/usage/delta", "plan/updated"]);
   }
   getConfigFileName(_context) {
     return "feishu.json";
   }
+  get cliEnabled() {
+    return this.loadedConfig?.feishu.cli?.enabled === true;
+  }
   getRuntimeAdditionalContext() {
-    return getFeishuCliRuntimeAdditionalContext(this.loadedConfig?.feishu.cli?.enabled === true);
+    return getFeishuCliRuntimeAdditionalContext(this.cliEnabled);
   }
   validateConfig(rawConfig) {
     validateFeishuConfig(rawConfig);
@@ -133664,7 +133675,7 @@ var FeishuAdapter = class extends ModuleChannelAdapter {
       stateDir
     });
     this.userIdentity = userIdentity;
-    if (config.feishu.cli?.enabled === true) {
+    if (this.cliEnabled) {
       this.cliTool = FeishuCliTool.create(context.workspaceRoot, stateDir, config.feishu, () => this.getFeishuClient().getTenantAccessToken(), () => userIdentity.getAccessToken());
     }
     try {
@@ -133726,7 +133737,7 @@ var FeishuAdapter = class extends ModuleChannelAdapter {
     return describeConversation(channelContext);
   }
   getChannelTools() {
-    const tools = getFeishuCliToolDescriptors(this.loadedConfig?.feishu.cli?.enabled === true);
+    const tools = this.cliEnabled ? getFeishuCliToolDescriptors() : [FEISHU_READ_HISTORY_TOOL];
     if (this.userIdentity?.isConfigured() === true) {
       tools.push({
         name: "FeishuAuthorizeUser",
@@ -133748,8 +133759,14 @@ var FeishuAdapter = class extends ModuleChannelAdapter {
     const tool = String(request.tool ?? "");
     const args = request.arguments ?? {};
     const context = request.context ?? {};
+    if (tool === FEISHU_READ_HISTORY_TOOL.name && !this.cliEnabled) {
+      if (!this.history) {
+        return { success: false, errorCode: "HistoryUnavailable", errorMessage: "Feishu is not connected." };
+      }
+      return this.history.read(context.channelContext, args);
+    }
     if (tool === "FeishuCli") {
-      return this.cliTool ? await this.cliTool.invoke(args) : {
+      return this.cliEnabled && this.cliTool ? await this.cliTool.invoke(args) : {
         success: false,
         errorCode: "FeishuCliDisabled",
         errorMessage: "The official Feishu CLI is disabled for this Channel."
@@ -133898,16 +133915,14 @@ var FeishuAdapter = class extends ModuleChannelAdapter {
       ...createTime > 0 ? { sentAt: createTime } : {}
     });
   }
-  async onReadHistory(request) {
-    return this.history ? await this.history.read(request) : historyFailure("HistoryUnavailable", "Feishu is not connected.");
-  }
   async handleInboundMessage(message) {
     if (message.chatType === "p2p")
       this.history?.rememberDirectChat(message.userId, message.chatId);
     const context = message.chatType === "group" ? this.history?.snapshot(message.channelContext) : void 0;
     const quotesTopicRoot = Boolean(message.threadKey) && message.parentId === message.rootId;
     const quoted = quotesTopicRoot ? void 0 : await this.history?.quotedPart(message.parentId);
-    const contextParts = [context?.part, quoted].filter((part) => part !== void 0);
+    const cliChat = this.cliEnabled ? feishuCliChatPart(message) : void 0;
+    const contextParts = [cliChat, context?.part, quoted].filter((part) => part !== void 0);
     logInfo("inbound.handle.start", {
       messageId: shortId(message.messageId),
       kind: message.kind,

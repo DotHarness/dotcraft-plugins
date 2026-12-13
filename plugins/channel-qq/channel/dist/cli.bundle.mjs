@@ -4162,11 +4162,11 @@ var DotCraftWireClient = class {
   }
   async performReconnectHandshake(options) {
     let settled = false;
-    let failure;
+    let failure2;
     const handshake = this.initialize(options).then(() => {
       settled = true;
     }, (error) => {
-      failure = error;
+      failure2 = error;
       settled = true;
     });
     while (!settled) {
@@ -4178,8 +4178,8 @@ var DotCraftWireClient = class {
       ]);
     }
     await handshake;
-    if (failure !== void 0)
-      throw failure;
+    if (failure2 !== void 0)
+      throw failure2;
   }
   async dispatch(msg) {
     if (msg.isResponse) {
@@ -5482,35 +5482,6 @@ var DeliveryDispatcher = class _DeliveryDispatcher {
   }
 };
 
-// ../channel/dist/chatHistory.js
-function historyFailure(errorCode, errorMessage) {
-  return { messages: [], errorCode, errorMessage };
-}
-var HistoryDispatcher = class {
-  client;
-  onReadHistory;
-  constructor(client, onReadHistory) {
-    this.client = client;
-    this.onReadHistory = onReadHistory;
-  }
-  register() {
-    resolveClient(this.client).registerServerRequestHandler("ext/channel/history", async (_id, params) => {
-      const before = typeof params.before === "string" && params.before ? params.before : void 0;
-      const request = {
-        target: String(params.target ?? ""),
-        limit: Math.max(1, Number(params.limit) || 1),
-        ...before ? { before } : {}
-      };
-      try {
-        return await this.onReadHistory(request);
-      } catch (error) {
-        console.error("onReadHistory raised:", error);
-        return historyFailure("HistoryUnavailable", error instanceof Error ? error.message : String(error));
-      }
-    });
-  }
-};
-
 // ../channel/dist/turnStream.js
 function activityKindForItemType(itemType) {
   switch (itemType) {
@@ -5619,7 +5590,6 @@ var ChannelAdapter = class {
   userInputDispatcher;
   deliveryDispatcher;
   channelToolDispatcher;
-  historyDispatcher;
   lifecycle = new ModuleLifecycleState();
   running = false;
   defaultWorkspacePath = "";
@@ -5666,7 +5636,6 @@ var ChannelAdapter = class {
       onToolCall: (params) => this.onToolCall(params),
       onConfigOptionAvailability: (key) => this.onConfigOptionAvailability(key)
     });
-    this.historyDispatcher = new HistoryDispatcher(() => this.client, (request) => this.onReadHistory(request));
   }
   async onUserInputRequest(_request) {
     return { answers: {} };
@@ -5692,10 +5661,6 @@ var ChannelAdapter = class {
       errorCode: "UnsupportedTool",
       errorMessage: "Adapter does not implement channel tool calls."
     };
-  }
-  /** Override when the delivery capabilities declare `history`. */
-  async onReadHistory(_request) {
-    return historyFailure("UnsupportedTarget", "This adapter cannot read chat history.");
   }
   async onConfigOptionAvailability(_key) {
     return null;
@@ -5755,7 +5720,6 @@ var ChannelAdapter = class {
     this.userInputDispatcher.register();
     this.deliveryDispatcher.register();
     this.channelToolDispatcher.register();
-    this.historyDispatcher.register();
     await this.client.initialize({
       clientName: this.clientName,
       clientVersion: this.clientVersion,
@@ -6356,7 +6320,7 @@ var manifest = {
   supportedTransports: ["websocket"],
   requiresInteractiveSetup: false,
   capabilitySummary: {
-    hasChannelTools: false,
+    hasChannelTools: true,
     requiresInteractiveSetup: false,
     capabilitySetMayVaryByEnvironment: false
   },
@@ -6878,110 +6842,6 @@ function channelContextForQQEvent(isGroup, groupId, userId) {
   return isGroup ? `group:${groupId ?? 0}` : `user:${userId}`;
 }
 
-// dist/qq-history.js
-var QQ_HISTORY_MAX_MESSAGES = 50;
-var PLACEHOLDERS = {
-  image: "[image]",
-  record: "[voice]",
-  video: "[video]",
-  file: "[file]",
-  face: "[emoji]",
-  mface: "[sticker]",
-  forward: "[forwarded messages]",
-  json: "[card]",
-  xml: "[card]"
-};
-function describeSegments(message) {
-  return normalizeMessageSegments(message).map((segment) => {
-    if (segment.type === "text")
-      return String(segment.data?.text ?? "");
-    if (segment.type === "at")
-      return `@${String(segment.data?.name ?? segment.data?.qq ?? "")}`;
-    if (segment.type === "reply")
-      return "";
-    return PLACEHOLDERS[segment.type] ?? `[${segment.type}]`;
-  }).join("").trim();
-}
-function getReplyMessageId(message) {
-  const reply = normalizeMessageSegments(message).find((segment) => segment.type === "reply");
-  const id = reply?.data?.id;
-  return id === void 0 || id === null || String(id) === "" ? void 0 : String(id);
-}
-async function resolveQuotedPart(server, message) {
-  const replyId = getReplyMessageId(message);
-  if (!replyId)
-    return void 0;
-  try {
-    const response = await server.sendAction({ action: "get_msg", params: { message_id: toActionId(replyId) } }, 1e4);
-    if (!isActionOk(response))
-      return void 0;
-    const quoted = response.data;
-    if (!quoted?.message)
-      return void 0;
-    const text = describeSegments(quoted.message);
-    return text ? quotedMessagePart(getSenderName(quoted), text) : void 0;
-  } catch (error) {
-    console.warn("[qq] failed to fetch quoted message:", error instanceof Error ? error.message : error);
-    return void 0;
-  }
-}
-async function readQQHistory(server, request, selfId) {
-  const target = parseQQTarget(request.target);
-  if (!target)
-    return historyFailure("UnsupportedTarget", `'${request.target}' is not a QQ chat.`);
-  if (request.before !== void 0 && !/^-?\d+$/.test(request.before)) {
-    return historyFailure("InvalidCursor", "The history cursor is not a QQ message sequence.");
-  }
-  const limit = Math.min(request.limit, QQ_HISTORY_MAX_MESSAGES);
-  const params = target.kind === "group" ? { group_id: Number(target.id) } : { user_id: Number(target.id) };
-  params.count = request.before === void 0 ? limit : limit + 1;
-  if (request.before !== void 0) {
-    params.message_seq = Number(request.before);
-    params.reverse_order = true;
-  }
-  let response;
-  try {
-    response = await server.sendAction({
-      action: target.kind === "group" ? "get_group_msg_history" : "get_friend_msg_history",
-      params
-    });
-  } catch (error) {
-    return historyFailure("HistoryUnavailable", error instanceof Error ? error.message : String(error));
-  }
-  if (!isActionOk(response)) {
-    return historyFailure("HistoryUnavailable", response.wording || response.message || `The QQ client refused the history read (retcode ${response.retcode ?? "unknown"}).`);
-  }
-  const data = response.data;
-  const returned = Array.isArray(data?.messages) ? data.messages : [];
-  const events = returned.filter((event) => request.before === void 0 || String(messageSeq(event)) !== request.before).sort((a, b) => (a.time ?? 0) - (b.time ?? 0));
-  const page = events.slice(Math.max(0, events.length - limit));
-  const messages = page.map((event) => toHistoryMessage(event, selfId));
-  const oldest = page[0];
-  const hasMore = returned.length >= Number(params.count);
-  return {
-    messages,
-    ...hasMore && oldest && messageSeq(oldest) ? { before: messageSeq(oldest) } : {}
-  };
-}
-function toHistoryMessage(event, selfId) {
-  const senderId = String(event.sender?.user_id ?? event.user_id ?? "");
-  return {
-    text: describeSegments(event.message ?? ""),
-    ...event.message_id !== void 0 ? { messageId: String(event.message_id) } : {},
-    ...senderId ? { senderId } : {},
-    senderName: getSenderName(event),
-    ...event.time ? { sentAt: new Date(event.time * 1e3).toISOString() } : {},
-    ...selfId && senderId === selfId ? { fromBot: true } : {}
-  };
-}
-function messageSeq(event) {
-  const seq = event.message_seq ?? event.message_id;
-  return seq === void 0 ? void 0 : String(seq);
-}
-function toActionId(id) {
-  return /^-?\d+$/.test(id) ? Number(id) : id;
-}
-
 // dist/qq-send.js
 var QQMediaError = class extends Error {
   code;
@@ -7005,8 +6865,7 @@ function qqDeliveryCapabilities() {
       file: { ...mediaSources },
       audio: { ...mediaSources },
       video: { ...mediaSources }
-    },
-    history: { maxMessages: QQ_HISTORY_MAX_MESSAGES }
+    }
   };
 }
 async function sendQQMessage(server, target, message) {
@@ -7134,6 +6993,307 @@ function normalizeIds(values) {
   return (values ?? []).map((value) => normalizeId(value));
 }
 
+// dist/qq-image.js
+var MAX_INBOUND_BYTES = 64 * 1024 * 1024;
+function imageMediaType(bytes) {
+  if (bytes.toString("hex", 0, 8) === "89504e470d0a1a0a")
+    return "image/png";
+  if (bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255)
+    return "image/jpeg";
+  const header = bytes.toString("latin1", 0, 12);
+  if (header.startsWith("GIF87a") || header.startsWith("GIF89a"))
+    return "image/gif";
+  if (header.startsWith("RIFF") && header.endsWith("WEBP") && header.length === 12)
+    return "image/webp";
+  return void 0;
+}
+async function fetchImage(url, deadline, maxBytes) {
+  const remaining = deadline - Date.now();
+  if (remaining <= 0 || !/^https?:\/\//i.test(url))
+    return void 0;
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(remaining) });
+    if (!response.body)
+      return void 0;
+    if (!response.ok || Number(response.headers.get("content-length")) > maxBytes) {
+      await response.body.cancel();
+      return void 0;
+    }
+    const chunks = [];
+    let size = 0;
+    for await (const chunk of response.body) {
+      size += chunk.length;
+      if (size > maxBytes)
+        return void 0;
+      chunks.push(chunk);
+    }
+    const bytes = Buffer.concat(chunks, size);
+    const mediaType = imageMediaType(bytes);
+    return mediaType ? { bytes, mediaType } : void 0;
+  } catch {
+    return void 0;
+  }
+}
+async function downloadQQImage(server, segment, deadline, maxBytes = MAX_INBOUND_BYTES) {
+  const url = getImageUrl(segment);
+  if (url) {
+    const image = await fetchImage(url, deadline, maxBytes);
+    if (image)
+      return image;
+  }
+  const file = segment.data?.file;
+  const remaining = deadline - Date.now();
+  if (remaining <= 0 || typeof file !== "string" || !/^[\w-][\w.-]*$/.test(file))
+    return void 0;
+  try {
+    const response = await server.sendAction({ action: "get_image", params: { file } }, remaining);
+    if (!isActionOk(response))
+      return void 0;
+    const data = response.data;
+    const resolved = data?.url || data?.file;
+    if (resolved && resolved !== url)
+      return await fetchImage(resolved, deadline, maxBytes);
+  } catch {
+    return void 0;
+  }
+}
+
+// dist/qq-history.js
+var DEFAULT_LIMIT = 20;
+var MAX_LIMIT = 50;
+var qqReadHistoryTool = {
+  name: "QQReadHistory",
+  requiresChatContext: true,
+  description: "Read the current QQ chat oldest first. Use the returned before cursor for older messages, or pass a message ID to view one image without paging.",
+  inputSchema: {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      limit: { type: "integer", minimum: 1, maximum: MAX_LIMIT, default: DEFAULT_LIMIT },
+      before: { type: "string", pattern: "^-?[0-9]+$", description: "Exclusive cursor from a previous page." },
+      imageMessageId: { type: "string", pattern: "^-?[0-9]+$", description: "Message ID to inspect instead of limit and before." },
+      imageIndex: { type: "integer", minimum: 1, default: 1, description: "One-based image number within imageMessageId." }
+    }
+  }
+};
+var HISTORY_TIMEOUT_MS = 19e3;
+var MAX_HISTORY_IMAGE_BYTES = 8 * 1024 * 1024;
+var PLACEHOLDERS = {
+  image: "[image]",
+  record: "[voice]",
+  video: "[video]",
+  file: "[file]",
+  face: "[emoji]",
+  mface: "[sticker]",
+  forward: "[forwarded messages]",
+  json: "[card]",
+  xml: "[card]"
+};
+function describeSegments(message) {
+  return normalizeMessageSegments(message).map((segment) => {
+    if (segment.type === "text")
+      return String(segment.data?.text ?? "");
+    if (segment.type === "at")
+      return `@${String(segment.data?.name ?? segment.data?.qq ?? "")}`;
+    if (segment.type === "reply")
+      return "";
+    return PLACEHOLDERS[segment.type] ?? `[${segment.type}]`;
+  }).join("").trim();
+}
+function getReplyMessageId(message) {
+  const reply = normalizeMessageSegments(message).find((segment) => segment.type === "reply");
+  return String(reply?.data?.id ?? "") || void 0;
+}
+function matchChat(event, target, selfId) {
+  if (selfId && event.self_id != null && String(event.self_id) !== selfId)
+    return "mismatch";
+  if (target.kind === "group") {
+    if (event.message_type && event.message_type !== "group")
+      return "mismatch";
+    if (event.group_id == null)
+      return "unknown";
+    return String(event.group_id) === target.id ? "match" : "mismatch";
+  }
+  if (event.group_id || event.message_type && event.message_type !== "private")
+    return "mismatch";
+  const bot = selfId ?? String(event.self_id ?? "");
+  const sender = String(event.sender?.user_id ?? event.user_id ?? "");
+  const recipient = String(event.target_id ?? "");
+  if (!sender)
+    return "unknown";
+  const userId = String(event.user_id ?? sender);
+  const outgoingToPeer = sender === bot && userId === target.id;
+  if (userId !== sender && !outgoingToPeer)
+    return "mismatch";
+  if (!event.message_type)
+    return "unknown";
+  if (sender === target.id) {
+    if (recipient && !bot)
+      return "unknown";
+    return !recipient || recipient === bot ? "match" : "mismatch";
+  }
+  if (!bot)
+    return "unknown";
+  if (sender !== bot)
+    return "mismatch";
+  if (!recipient)
+    return "unknown";
+  return recipient === target.id ? "match" : "mismatch";
+}
+async function lookupMessage(server, id, target, selfId, timeoutMs) {
+  const response = await server.sendAction({ action: "get_msg", params: { message_id: toActionId(id) } }, timeoutMs);
+  if (!isActionOk(response))
+    return void 0;
+  const event = response.data;
+  if (!event?.message || event.message_id != null && String(event.message_id) !== id)
+    return void 0;
+  const chat = matchChat(event, target, selfId);
+  if (chat === "mismatch")
+    return void 0;
+  return { event, verified: chat === "match" && event.message_id != null };
+}
+function imageSegments(event) {
+  return normalizeMessageSegments(event.message ?? "").filter((segment) => segment.type === "image");
+}
+async function resolveQuote(server, message, target, selfId) {
+  const replyId = getReplyMessageId(message);
+  if (!replyId)
+    return void 0;
+  try {
+    const quoted = await lookupMessage(server, replyId, target, selfId, 1e4);
+    if (!quoted)
+      return void 0;
+    const text = describeSegments(quoted.event.message);
+    if (!text)
+      return void 0;
+    return {
+      part: quotedMessagePart(getSenderName(quoted.event), text),
+      images: quoted.verified ? imageSegments(quoted.event) : []
+    };
+  } catch {
+    return void 0;
+  }
+}
+function failure(errorCode, errorMessage) {
+  return { success: false, errorCode, errorMessage };
+}
+function formatMessage(message) {
+  const { sentAt, senderName, senderId, fromBot, messageId, imageCount, text } = message;
+  const sender = senderId && senderId !== senderName ? `${senderName} (${senderId})` : senderName;
+  const fields = [
+    sentAt,
+    fromBot ? `${sender} [bot]` : sender,
+    messageId && `messageId=${messageId}`,
+    imageCount && `imageCount=${imageCount}`
+  ];
+  return `[${fields.filter(Boolean).join(" | ")}] ${text}`;
+}
+function isQQSequence(value) {
+  return typeof value === "string" && /^-?\d+$/.test(value) && Number.isSafeInteger(Number(value));
+}
+async function readQQHistory(server, channelContext, args, selfId) {
+  if (typeof channelContext !== "string" || !channelContext.trim()) {
+    return failure("MissingChatContext", "QQReadHistory requires a current QQ chat.");
+  }
+  const target = parseQQTarget(channelContext);
+  if (!target) {
+    return failure("UnsupportedTarget", "The current context is not a QQ chat.");
+  }
+  if (!args || typeof args !== "object" || Array.isArray(args) || Object.keys(args).some((key) => !["limit", "before", "imageMessageId", "imageIndex"].includes(key))) {
+    return failure("InvalidArguments", "Use only limit and before, or imageMessageId and imageIndex.");
+  }
+  const { limit = DEFAULT_LIMIT, before, imageMessageId, imageIndex = 1 } = args;
+  if (imageMessageId !== void 0 && (!isQQSequence(imageMessageId) || "limit" in args || "before" in args)) {
+    return failure("InvalidArguments", "Provide a QQ imageMessageId without limit or before.");
+  }
+  if (typeof imageIndex !== "number" || !Number.isInteger(imageIndex) || imageIndex < 1 || "imageIndex" in args && imageMessageId === void 0) {
+    return failure("InvalidArguments", "Use a one-based imageIndex with imageMessageId.");
+  }
+  if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) {
+    return failure("InvalidArguments", `limit must be an integer from 1 to ${MAX_LIMIT}.`);
+  }
+  if (before !== void 0 && !isQQSequence(before)) {
+    return failure("InvalidCursor", "The history cursor is not a QQ message sequence.");
+  }
+  if (!server)
+    return failure("HistoryUnavailable", "The QQ client is not connected.");
+  try {
+    if (imageMessageId !== void 0) {
+      const unavailable = failure("HistoryUnavailable", "The selected QQ image is unavailable.");
+      const deadline = Date.now() + HISTORY_TIMEOUT_MS;
+      const result = await lookupMessage(server, imageMessageId, target, selfId, HISTORY_TIMEOUT_MS);
+      if (!result?.verified)
+        return unavailable;
+      const segment = imageSegments(result.event)[imageIndex - 1];
+      if (!segment)
+        return unavailable;
+      const image = await downloadQQImage(server, segment, deadline, MAX_HISTORY_IMAGE_BYTES);
+      if (!image)
+        return unavailable;
+      const message = toHistoryMessage(result.event, selfId);
+      return {
+        success: true,
+        contentItems: [
+          { type: "text", text: `${formatMessage(message)}
+Image ${imageIndex} of ${message.imageCount}` },
+          { type: "image", mediaType: image.mediaType, dataBase64: image.bytes.toString("base64") }
+        ],
+        structuredResult: { messages: [message] }
+      };
+    }
+    return await readPage(server, target, selfId, limit, before);
+  } catch {
+    return failure("HistoryUnavailable", "The QQ history read failed.");
+  }
+}
+async function readPage(server, target, selfId, limit, before) {
+  const count = before === void 0 ? limit : limit + 1;
+  const response = await server.sendAction({
+    action: target.kind === "group" ? "get_group_msg_history" : "get_friend_msg_history",
+    params: {
+      ...target.kind === "group" ? { group_id: Number(target.id) } : { user_id: Number(target.id) },
+      count,
+      ...before !== void 0 ? { message_seq: Number(before), reverse_order: true } : {}
+    }
+  }, HISTORY_TIMEOUT_MS);
+  const returned = response.data?.messages;
+  if (!isActionOk(response) || !Array.isArray(returned) || returned.some((event) => event?.message == null || matchChat(event, target, selfId) === "mismatch")) {
+    return failure("HistoryUnavailable", "The QQ client did not return valid history for this chat.");
+  }
+  const page = returned.filter((event) => before === void 0 || Number(messageSeq(event)) !== Number(before)).sort((a, b) => (a.time ?? 0) - (b.time ?? 0) || (a.message_seq ?? 0) - (b.message_seq ?? 0)).slice(-limit);
+  const messages = page.map((event) => toHistoryMessage(event, selfId));
+  const cursor = returned.length >= count && page.length ? messageSeq(page[0]) : void 0;
+  const lines = messages.map(formatMessage);
+  if (cursor)
+    lines.push(`Older messages: before=${cursor}`);
+  return {
+    success: true,
+    contentItems: [{ type: "text", text: lines.join("\n") || "No QQ messages found." }],
+    structuredResult: { messages, ...cursor ? { before: cursor } : {} }
+  };
+}
+function toHistoryMessage(event, selfId) {
+  const senderId = String(event.sender?.user_id ?? event.user_id ?? "");
+  const messageId = String(event.message_id ?? "");
+  const imageCount = messageId ? imageSegments(event).length : 0;
+  return {
+    text: describeSegments(event.message ?? ""),
+    ...messageId ? { messageId } : {},
+    ...imageCount ? { imageCount } : {},
+    ...senderId ? { senderId } : {},
+    senderName: getSenderName(event),
+    ...event.time ? { sentAt: new Date(event.time * 1e3).toISOString() } : {},
+    ...selfId && senderId === selfId ? { fromBot: true } : {}
+  };
+}
+function messageSeq(event) {
+  const seq = event.message_seq ?? event.message_id;
+  return seq === void 0 ? void 0 : String(seq);
+}
+function toActionId(id) {
+  return /^-?\d+$/.test(id) ? Number(id) : id;
+}
+
 // dist/qq-adapter.js
 var DEFAULT_ACK_REACTION_EMOJI = "128064";
 function validateQQConfig(rawConfig) {
@@ -7200,7 +7360,7 @@ var QQAdapter = class extends ModuleChannelAdapter {
   unaddressed = new UnaddressedMessageBuffer(0);
   selfId;
   constructor() {
-    super("qq", "dotcraft-qq", "0.2.0", [
+    super("qq", "dotcraft-qq", "0.3.0", [
       "item/reasoning/delta",
       "subagent/progress",
       "item/usage/delta",
@@ -7275,8 +7435,14 @@ var QQAdapter = class extends ModuleChannelAdapter {
   onCurrentThreadChanged(_previousThreadId, _threadId, channelContext) {
     this.unaddressed.reset(channelContext);
   }
-  async onReadHistory(request) {
-    return await readQQHistory(this.requireOneBot(), request, this.selfId);
+  getChannelTools() {
+    return [qqReadHistoryTool];
+  }
+  async onToolCall(request) {
+    if (request.tool !== qqReadHistoryTool.name) {
+      return { success: false, errorCode: "UnsupportedTool", errorMessage: "Unknown QQ tool." };
+    }
+    return readQQHistory(this.oneBot, asRecord3(request.context).channelContext, request.arguments, this.selfId);
   }
   async onDeliver(target, content, _metadata) {
     const result = await sendQQMessage(this.requireOneBot(), target, { kind: "text", text: content });
@@ -7428,22 +7594,24 @@ ${buildUserInputPrompt(params.request, { title: params.promptTitle })}`;
       });
       return;
     }
-    if (this.approvalReplies.hasPending(approver) && !await this.isCommand(rawText)) {
+    const isCommand = await this.isCommand(rawText);
+    if (this.approvalReplies.hasPending(approver) && !isCommand) {
       await this.approvalReplies.remindIfPending(approver);
       return;
     }
     const inputParts = await this.buildInputParts(segments, rawText);
-    if (!rawText && inputParts.length === 0) {
+    const quoted = isCommand || !this.oneBot ? void 0 : await resolveQuote(this.oneBot, segments, parseQQTarget(channelContext), this.selfId);
+    if (!inputParts.length && !quoted)
       return;
-    }
     this.lastSenderByContext.set(channelContext, senderId);
     await this.addAckReaction(evt.message_id);
-    const isCommand = await this.isCommand(rawText);
-    const quoted = isCommand || !this.oneBot ? void 0 : await resolveQuotedPart(this.oneBot, evt.message);
+    if (quoted) {
+      const images = await this.buildInputParts(quoted.images, "");
+      inputParts.unshift(quoted.part, ...images);
+    }
     const context = isCommand || !isGroup ? void 0 : this.unaddressed.snapshot(channelContext);
-    const contextParts = [context?.part, quoted].filter((part) => part !== void 0);
-    if (contextParts.length > 0)
-      inputParts.unshift(...contextParts);
+    if (context)
+      inputParts.unshift(context.part);
     await this.handleMessage({
       userId: threadUserId,
       userName: senderName,
@@ -7452,7 +7620,7 @@ ${buildUserInputPrompt(params.request, { title: params.promptTitle })}`;
       sender: senderContext,
       omitSenderGroupId: !isGroup,
       directTarget,
-      inputParts: inputParts.length > 0 ? inputParts : void 0,
+      inputParts,
       ...context ? { onAccepted: context.consume } : {}
     });
   }
@@ -7482,31 +7650,20 @@ ${buildUserInputPrompt(params.request, { title: params.promptTitle })}`;
         continue;
       }
       if (segment.type === "image") {
-        const url = getImageUrl(segment);
-        if (!url)
+        const image = await downloadQQImage(this.requireOneBot(), segment, Date.now() + 1e4);
+        if (!image)
           continue;
-        const image = await this.downloadImageAsLocalPart(url);
-        if (image)
-          parts.push(image);
+        try {
+          parts.push(await saveInboundImage(this.context.craftPath, image.bytes, image.mediaType));
+        } catch {
+          console.warn("[qq] failed to save inbound image.");
+        }
       }
     }
     if (parts.length === 0 && fallbackText) {
       parts.push(textPart(fallbackText));
     }
     return parts;
-  }
-  async downloadImageAsLocalPart(url) {
-    try {
-      const response = await fetch(url);
-      if (!response.ok)
-        throw new Error(`HTTP ${response.status}`);
-      const bytes = Buffer.from(await response.arrayBuffer());
-      const mediaType = response.headers.get("content-type")?.split(";")[0]?.trim() || "image/jpeg";
-      return await saveInboundImage(this.context.craftPath, bytes, mediaType);
-    } catch (error) {
-      console.warn("[qq] failed to download image:", error instanceof Error ? error.message : String(error));
-      return null;
-    }
   }
   isAtSelf(evt, segments) {
     const selfId = evt.self_id === void 0 ? "" : String(evt.self_id);
