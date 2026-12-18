@@ -1,12 +1,13 @@
 {
-  "sourceDirty": false,
-  "version": "0.1.2",
-  "platform": "any",
-  "minHostVersion": "0.8.6",
+  "schemaVersion": 1,
+  "minHostVersion": "0.20.0",
   "pluginId": "blender",
+  "sourceDirty": false,
+  "platform": "any",
+  "commit": "10a2b012e4dcc9c704530a959856e8ae2ce8b7fb",
   "pluginFiles": [
     {
-      "sha256": "1bbc5ce3b065da3730e3210461f34cf0331358eb50d651293bd156551a605e06",
+      "sha256": "083e035541d5cb02ac0bf7a7c15e343b9691784d2e3dd12f30abdb131c1e0e8e",
       "path": ".craft-plugin/plugin.json"
     },
     {
@@ -22,7 +23,7 @@
       "path": "bridge/bootstrap.py"
     },
     {
-      "sha256": "4f1c7c69599d54fc861208a9e32496ea285d712250a70e3de46c2e53075080e0",
+      "sha256": "3aa9c16572c2f1729e30b2bfc3d711cd4f3cb4efc3f6e53e2955daff85203937",
       "path": "bridge/dotcraft_bridge/__init__.py"
     },
     {
@@ -30,7 +31,7 @@
       "path": "bridge/dotcraft_bridge/api.py"
     },
     {
-      "sha256": "ba1b85c763746eb9361e070a018069d4716102df63880d23659d29f7ce19abb8",
+      "sha256": "457b1e676d4790824cdf2e13deaa10aef44c4e970a540634ad75c59833397bd1",
       "path": "bridge/dotcraft_bridge/blender_manifest.toml"
     },
     {
@@ -50,15 +51,15 @@
       "path": "bridge/dotcraft_bridge/server.py"
     },
     {
-      "sha256": "cfb91100aa209a5e61b6580bdee418e1f7c8390a9db5a10139710e4a5c35b3d0",
+      "sha256": "edbaa9c617634c3dfac3e66302b7aca19697d4d71e85982725b2713d2d2c1888",
       "path": "lib/DotCraft.Blender.Attach.dll"
     },
     {
-      "sha256": "ac195e9bf07744ba79b2b988c0ea85db37e8178f8212b14cdd9bc1ad46e7be83",
+      "sha256": "6749f1cf13724fc9d3875b376d2bc4cb0d5c44294790531ab51a2df9c53fc907",
       "path": "lib/DotCraft.Blender.deps.json"
     },
     {
-      "sha256": "76823320e8761c3860185e28f52caa6ccb995113dcbb29a10ca6b851c9df38e6",
+      "sha256": "ef3cb577063c34138629c542891461c43ae42179b23f985eb4ced0c20bd52e9c",
       "path": "lib/DotCraft.Blender.dll"
     },
     {
@@ -70,6 +71,5 @@
       "path": "skills/blender/agents/openai.yaml"
     }
   ],
-  "commit": "9f419b630d11f99f38d8ee47c484573709f84519",
-  "schemaVersion": 1
+  "version": "0.1.3"
 }

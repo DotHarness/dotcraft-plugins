@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "blender",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "displayName": "Blender",
   "description": "Inspect and drive a running Blender session.",
   "capabilities": ["dotnet", "skill"],
@@ -23,7 +23,7 @@
   "dotnet": {
     "displayName": "Blender integration",
     "description": "Native tools for a connected Blender session.",
-    "minHostVersion": "0.8.6",
+    "minHostVersion": "0.20.0",
     "entryAssembly": "./lib/DotCraft.Blender.dll",
     "entryType": "DotCraft.Blender.Plugin"
   }
