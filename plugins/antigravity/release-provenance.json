@@ -1,10 +1,10 @@
 {
   "repository": "DotHarness/dotcraft-antigravity",
-  "commit": "c284aeb873a54296e306cdce115080fcafba8854",
-  "version": "0.7.1",
+  "commit": "5db2d5e60573959ae1633ae4c8cfe8fda832a1c4",
+  "version": "0.7.2",
   "pluginFiles": [
     {
-      "sha256": "1563ddaf5336950980b9029c5d7ff85c19522abf6d61210335214cf969ae274c",
+      "sha256": "3b47dbe51e86038688255dd62a6ad05092d730b31e4fb500ab31098e8b085042",
       "path": ".craft-plugin/plugin.json"
     },
     {
@@ -28,7 +28,7 @@
       "path": "lib/DotHarness.Antigravity.Plugin.deps.json"
     },
     {
-      "sha256": "c932c1be588288c0fcd31c7920d53be18500423cd56c69238ab3023c06bdb5e7",
+      "sha256": "f4cf1f3e4a96e7b5cf60e4efdf0954e6dcf0c64bff0aa9dffedc7000ea12df9c",
       "path": "lib/DotHarness.Antigravity.Plugin.dll"
     },
     {
