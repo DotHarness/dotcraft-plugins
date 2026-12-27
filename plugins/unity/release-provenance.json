@@ -1,108 +1,108 @@
 {
-  "pluginFiles": [
-    {
-      "path": ".craft-plugin/plugin.json",
-      "sha256": "685a649cf2a551cc6102dc8962c29dbcade1c5198909d5ee187e3f2f056affd0"
-    },
-    {
-      "path": "assets/unity.svg",
-      "sha256": "a916d50b84ecde692eb0927cdbf39a74568a648c633d0c6ef4dd3fe1cfec6b7a"
-    },
-    {
-      "path": "desktop/dist/index.mjs",
-      "sha256": "fbecc7641de00b52850e6c22d4cb3363b8e1ea417791eaf1fd724b28e4feba37"
-    },
-    {
-      "path": "lib/DotCraft.Unity.Attach.dll",
-      "sha256": "f675f8d09ae39ecc4389603122b88b168da2269ef4341d7bb0e41f57008a73c3"
-    },
-    {
-      "path": "lib/DotCraft.Unity.deps.json",
-      "sha256": "443b38278927f05161b0a81948fcfdde4b5f753a57117a2740c07cdd0d3097ce"
-    },
-    {
-      "path": "lib/DotCraft.Unity.dll",
-      "sha256": "13579c25020ad38e1d82e8ea3f6ffe16296cd29078d9b97b6c1e6bc2a6ac3456"
-    },
-    {
-      "path": "lib/Microsoft.CodeAnalysis.CSharp.dll",
-      "sha256": "54142770a00e594942ee8923726ea49126303d0c523932886c2417eb66dc07f8"
-    },
-    {
-      "path": "lib/Microsoft.CodeAnalysis.dll",
-      "sha256": "ad857f1ce7f8e26c2722ade705fac3f90502a47590c14075df1327210f10b1ef"
-    },
-    {
-      "path": "skills/unity/SKILL.md",
-      "sha256": "a63148dca7e938ebd02484acf426ba04e5d00ed361fa1ad467f8034647e0d2e2"
-    },
-    {
-      "path": "skills/unity/agents/openai.yaml",
-      "sha256": "f68129583125a9a0f20c63351ccae381b2bdec1a25f40e02a82f3c6b26978474"
-    },
-    {
-      "path": "skills/unity/references/api.md",
-      "sha256": "c42cd793cba6de26ff1e37c2c033e8ae95e2066e05996efb1bdafbd8db70f6c4"
-    },
-    {
-      "path": "skills/unity/references/compilation-and-reload.md",
-      "sha256": "7e768771fa001821eedd2e347a39f52b1bd51579c59fe6be7c90680683d01658"
-    },
-    {
-      "path": "skills/unity/references/console-reading.md",
-      "sha256": "caaf5dc1de1fa96cfbe94387294eb88f516232ab915d628d804df237047afcee"
-    },
-    {
-      "path": "skills/unity/references/editor-screenshot.md",
-      "sha256": "ba04b1e0cea6794adc07661ef3513436df9fe7b70892902f0eb0145c87a09fa1"
-    },
-    {
-      "path": "skills/unity/references/snippet-craft.md",
-      "sha256": "8169a39ce547504529eb85768a2696dac7dfc0527d513edb9e50c12a1312b89c"
-    },
-    {
-      "path": "skills/unity/scripts/camera-render.cs",
-      "sha256": "9bd45dd1febb39e5c86231341938f74171d13a10eb2b511d3f5754e1a0bbf6c8"
-    },
-    {
-      "path": "skills/unity/scripts/Capture-EditorWindow.ps1",
-      "sha256": "500d5f74c6f6722d6c0ecbd0d4b81203eff860ce95947ebae7e661b2a29dc801"
-    },
-    {
-      "path": "skills/unity/scripts/console-read.cs",
-      "sha256": "8e90b59ccf7ee7c786b54ed74d9a349a0637fb63bdf118ff2290778e410009ab"
-    },
-    {
-      "path": "skills/unity/scripts/editor-window-rect.cs",
-      "sha256": "17adfd6a58b125eb17e5f8a539f09169bcf0693753469793baa900cff78d2b09"
-    }
-  ],
-  "files": [
-    {
-      "path": "artifact.json",
-      "sha256": "7685e77970cb79d0eca1d1a48ebed57fefddd4373df8f1258ed27c2563335883"
-    },
-    {
-      "path": "dotcraft-unity.exe",
-      "sha256": "f1c6dfd7dca37ff97424275d2409cd662b0169f7f5598f7128d6c4c94ac55a90"
-    },
-    {
-      "path": "install.ps1",
-      "sha256": "8b303304e69947be5553ff741642e7be673d4b77c7b9c9c9f7d82eec0db80544"
-    },
-    {
-      "path": "Unity-0.10.0.zip",
-      "sha256": "6add99c205d974d9501046ac96e92042981708c92a561045439e91b033a82469"
-    }
-  ],
-  "sourceDirty": false,
   "schemaVersion": 1,
-  "version": "0.10.0",
-  "commit": "945177079ff41fb30ee489cf3335fb379a293863",
+  "commit": "4df32cb09fc9d964790503dbe7f73ce52c74685f",
+  "version": "0.11.0",
   "harnessPackage": {
     "id": "DotCraft.Harness",
-    "version": "0.16.0",
-    "contentHash": "27YxptAer8nOn95ibrjjkQFIaz8OEZkZdil2vKxmHKfS7zCBSXNmvQlKmK/XBiqMCqmJYPGOW2QUhjWfj9A3pg=="
+    "version": "0.23.0",
+    "contentHash": "xpccX0ycV+MWxyOG4HTxqhWm2V/duvP4kjL1OWCzM26Z9kwL35UJIiOcBbArAkyYoLurTKG7akBwvX8tSyQC7A=="
   },
-  "platform": "win-x64"
+  "pluginFiles": [
+    {
+      "sha256": "844ec7c0f7391e61b0b7d6722f8d04a3ca75b6203c00f297f5108d69debe90a3",
+      "path": ".craft-plugin/plugin.json"
+    },
+    {
+      "sha256": "a916d50b84ecde692eb0927cdbf39a74568a648c633d0c6ef4dd3fe1cfec6b7a",
+      "path": "assets/unity.svg"
+    },
+    {
+      "sha256": "f696ffe2e55dc5f817e13253f04931efc3e79ced3f1aaf3c4b3c2c183979d693",
+      "path": "desktop/dist/index.mjs"
+    },
+    {
+      "sha256": "1c5eb040fecec0a54d4f63fa7851fe3848a4bbfa6fed8141000120490bebc554",
+      "path": "lib/DotCraft.Unity.Attach.dll"
+    },
+    {
+      "sha256": "53b1906533cdcfbb44fe5c0002d6e7270f21070ecc8bb46867e548c7a23c1ac6",
+      "path": "lib/DotCraft.Unity.deps.json"
+    },
+    {
+      "sha256": "e958c281ee42f3b768b58dd8d9bc79b8df41dba6f2a2e40dbd4e8925e2377b4f",
+      "path": "lib/DotCraft.Unity.dll"
+    },
+    {
+      "sha256": "54142770a00e594942ee8923726ea49126303d0c523932886c2417eb66dc07f8",
+      "path": "lib/Microsoft.CodeAnalysis.CSharp.dll"
+    },
+    {
+      "sha256": "ad857f1ce7f8e26c2722ade705fac3f90502a47590c14075df1327210f10b1ef",
+      "path": "lib/Microsoft.CodeAnalysis.dll"
+    },
+    {
+      "sha256": "a63148dca7e938ebd02484acf426ba04e5d00ed361fa1ad467f8034647e0d2e2",
+      "path": "skills/unity/SKILL.md"
+    },
+    {
+      "sha256": "f68129583125a9a0f20c63351ccae381b2bdec1a25f40e02a82f3c6b26978474",
+      "path": "skills/unity/agents/openai.yaml"
+    },
+    {
+      "sha256": "c42cd793cba6de26ff1e37c2c033e8ae95e2066e05996efb1bdafbd8db70f6c4",
+      "path": "skills/unity/references/api.md"
+    },
+    {
+      "sha256": "7e768771fa001821eedd2e347a39f52b1bd51579c59fe6be7c90680683d01658",
+      "path": "skills/unity/references/compilation-and-reload.md"
+    },
+    {
+      "sha256": "caaf5dc1de1fa96cfbe94387294eb88f516232ab915d628d804df237047afcee",
+      "path": "skills/unity/references/console-reading.md"
+    },
+    {
+      "sha256": "ba04b1e0cea6794adc07661ef3513436df9fe7b70892902f0eb0145c87a09fa1",
+      "path": "skills/unity/references/editor-screenshot.md"
+    },
+    {
+      "sha256": "8169a39ce547504529eb85768a2696dac7dfc0527d513edb9e50c12a1312b89c",
+      "path": "skills/unity/references/snippet-craft.md"
+    },
+    {
+      "sha256": "9bd45dd1febb39e5c86231341938f74171d13a10eb2b511d3f5754e1a0bbf6c8",
+      "path": "skills/unity/scripts/camera-render.cs"
+    },
+    {
+      "sha256": "500d5f74c6f6722d6c0ecbd0d4b81203eff860ce95947ebae7e661b2a29dc801",
+      "path": "skills/unity/scripts/Capture-EditorWindow.ps1"
+    },
+    {
+      "sha256": "8e90b59ccf7ee7c786b54ed74d9a349a0637fb63bdf118ff2290778e410009ab",
+      "path": "skills/unity/scripts/console-read.cs"
+    },
+    {
+      "sha256": "17adfd6a58b125eb17e5f8a539f09169bcf0693753469793baa900cff78d2b09",
+      "path": "skills/unity/scripts/editor-window-rect.cs"
+    }
+  ],
+  "platform": "win-x64",
+  "sourceDirty": false,
+  "files": [
+    {
+      "sha256": "ecece8e3621a084111fa776e04c8501e2e20c97b2a5e4bb8636d77e69734c29f",
+      "path": "artifact.json"
+    },
+    {
+      "sha256": "83900360b9575506c45429d66828909e1be668dde88f71edc4dfbddb3842eb59",
+      "path": "dotcraft-unity.exe"
+    },
+    {
+      "sha256": "8b303304e69947be5553ff741642e7be673d4b77c7b9c9c9f7d82eec0db80544",
+      "path": "install.ps1"
+    },
+    {
+      "sha256": "f7f5b004bb0f1202ba9af3dbcdb1bdd5521c43708e44675365623f128727ae86",
+      "path": "Unity-0.11.0.zip"
+    }
+  ]
 }
